@@ -33,7 +33,7 @@ Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `r
 
 - `user.id`: id seudónimo, distinto para cada negocio. No es el teléfono.
 - `user.sharedData`: solo los datos que el cliente aceptó compartir: `name`, `phone`, `email`, `address`.
-- `user.guest: true`: escribe desde el widget de la web del negocio sin cuenta. `sharedData` vacío; no puede compartir datos, mandar archivos ni ubicación, ni aceptar avisos. Si después entra con su celular, sigue el mismo `conversation.id` pero cambia `user.id`: guardar el estado por `conversation.id`.
+- `user.guest: true`: escribe desde el widget de la web del negocio sin cuenta. `sharedData` vacío; puede mandar fotos, videos y documentos chicos (hasta ~3 MB, 20 por día) y su ubicación, pero no compartir datos, mandar audios ni aceptar avisos. Si después entra con su celular, sigue el mismo `conversation.id` pero cambia `user.id`: guardar el estado por `conversation.id`.
 - `user.membership` (solo agentes privados): cómo entró, `{ via: "link", link }` o `{ via: "list", link, reference }`.
 - `user.adsOptOut: true`: pidió no ver publicidad de este agente. `user.consents.sensitive: { type, acceptedAt }`: aceptó que el agente use datos sensibles declarados por el negocio.
 
