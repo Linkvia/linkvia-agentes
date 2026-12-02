@@ -14,8 +14,9 @@ Esta guía arma un bot que saluda, muestra botones y pasa a una persona. Despué
 Entrá a [negocios.linkvia.com.ar](https://negocios.linkvia.com.ar/) y completá:
 
 - **Nombre** y **@handle**: el `@handle` es la dirección del chat, por ejemplo `@donluis`.
-- **CUIT** del negocio: es opcional. La tilde de verificado la da el equipo de Linkvia después de revisar a mano la constancia de CUIT, la web o un mail del dominio y un contacto; la pedís desde el panel. Sin la tilde el bot anda igual, pero el cliente ve un aviso de negocio sin verificar.
-- **Webhook**: la dirección donde va a escuchar tu bot. Si todavía no la tenés, poné cualquiera y la cambiás en el panel.
+- **CUIT** del negocio: es opcional. La tilde de verificado la da el equipo de Linkvia después de revisar a mano la constancia de CUIT, la web o un mail del dominio y un contacto; la pedís después desde el panel, en **Perfil**. Sin la tilde el bot anda igual, pero el cliente ve un aviso de negocio sin verificar.
+- **Webhook de tu bot**: la dirección donde va a escuchar tu bot. Si todavía no la tenés, poné cualquiera y la cambiás después en el panel, en **Tu bot**. Si tu bot corre en tu compu sin una dirección https, prendé **Mi bot no tiene servidor** y pide los mensajes con su clave.
+- **Tu mail**: con ese mail entrás al panel; te llega un código para confirmarlo.
 - **Tu bot está hecho para**: dejá **Linkvia**. Si ya tenés un bot para la API de WhatsApp, elegí esa opción y mirá [Traer un bot hecho para WhatsApp](whatsapp.md): anda sin reescribirlo.
 
 Al registrarte te aparecen dos claves **una sola vez**. Guardalas:
@@ -50,7 +51,7 @@ Para probar desde tu compu, abrí un túnel en otra terminal. Por ejemplo, con [
 cloudflared tunnel --url http://localhost:4000
 ```
 
-Te da una dirección como `https://algo-al-azar.trycloudflare.com`. Ponela como **Webhook** en el panel del negocio.
+Te da una dirección como `https://algo-al-azar.trycloudflare.com`. Ponela como **Webhook de tu bot** en el panel del negocio, en **Tu bot**, y tocá **Probar conexión**.
 
 Para dejarlo andando de verdad, subí el bot a cualquier servicio que corra Node o Python (Render, Railway, Fly.io, tu propio servidor) y poné esa dirección.
 
