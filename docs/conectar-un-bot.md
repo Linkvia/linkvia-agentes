@@ -523,6 +523,20 @@ En el panel, en **Compartir**, está tu link con un botón para copiarlo, el có
 
 En un agente privado, el link común no deja entrar a quien no es miembro: hace falta un link de invitación (`?invitacion=<code>`, panel → **Acceso**). La persona ve el agente, toca **Unirme** y recién ahí chatea.
 
+## Lo mínimo que tiene que saber hacer tu bot
+
+Tus clientes van a usar Linkvia como WhatsApp: no solo escriben. Antes de abrirlo, que tu bot:
+
+1. **Conteste siempre algo con sentido**, aunque no entienda: nunca un error técnico, ni culpar al usuario, ni silencio.
+2. **Reconozca una foto** (`message.image`): si no la mira, que pregunte qué necesita con ella.
+3. **Tome un GIF como una reacción** (`text` `🎞️ GIF`, `image/gif`): seguir la charla alcanza. Nunca pedir que lo saque de nuevo con la cámara.
+4. **Atienda un audio** (`message.audio`): transcribirlo, o pedir con amabilidad que lo escriban.
+5. **Haga algo con un archivo** (`message.document`): leerlo, o decir que lo pasa a una persona.
+6. **Use una ubicación** (`message.location`), por ejemplo para un envío, o pregunte para qué la mandó.
+7. **Pase a una persona** (`handoff`) cuando no puede ayudar o se lo piden.
+
+En el panel, **Tu bot → Chequeo de lo básico**, el botón **Hacer el chequeo** le manda a tu bot, por el simulador, una foto, un GIF, un audio, un PDF y una ubicación de ejemplo, como los manda la app (mismo `text` y mismos campos; `conversation.id` es `simulador`). Los archivos son de Linkvia y se bajan sin clave desde `/muestras/…`; con el formato de WhatsApp llegan con un `id` como `muestra-foto.jpg` que se pide a `GET /wa/v21.0/{id}` como cualquier otro. La IA de Linkvia juzga cada respuesta (**Bien**, **Mejorable** o **Falla**) y te deja un consejo. Por API: `POST /business/simulate` con `{"sample":"gif"}` y después `POST /business/bot-check/judge` con `{"sample":"gif","reply":"lo que contestó"}`.
+
 ## Probarlo con el bot de ejemplo
 
 Los bots mínimos [bot.mjs](../ejemplos/node/bot.mjs) y [bot.py](../ejemplos/python/bot.py) verifican la firma y contestan con texto y botones. La guía [Conectá tu agente en 5 minutos](empezar-en-5-minutos.md) explica cómo levantarlos y probarlos.
