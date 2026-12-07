@@ -44,6 +44,7 @@ La guía paso a paso está en **[docs/empezar-en-5-minutos.md](docs/empezar-en-5
 | [docs/whatsapp.md](docs/whatsapp.md) | Traer un bot hecho para la API de WhatsApp sin reescribirlo |
 | [docs/widget.md](docs/widget.md) | Poner el chat con tu agente en la web del negocio: globito o embebido, con una línea |
 | [docs/telegram.md](docs/telegram.md) | Linkvia frente a Telegram, y cómo llevar un bot de Telegram |
+| [AGENTS.md](AGENTS.md) | Para el asistente de código (Claude Code, Cursor, Codex): qué leer, cómo empezar y las reglas que no se negocian |
 | [docs/linkvia-para-tu-ia.md](docs/linkvia-para-tu-ia.md) | El contrato resumido para pasarle a Claude, ChatGPT o Cursor y que te escriba el bot |
 | [openapi.json](https://negocios.linkvia.com.ar/openapi.json) | La referencia de la API en OpenAPI 3.1, para importar en Postman o generar un cliente. Se lee también en [negocios.linkvia.com.ar/#/desarrolladores](https://negocios.linkvia.com.ar/#/desarrolladores) |
 | [ejemplos/node/bot.mjs](ejemplos/node/bot.mjs) | Bot mínimo en Node 18+, sin dependencias |
