@@ -137,7 +137,7 @@ curl 'https://app.linkvia.com.ar/api/bot/v0/updates?offset=0&timeout=25' -H 'aut
 
 Con el SDK de Node es un loop: `await new LinkViaBot({ apiKey }).poll(async (event) => (isMessage(event) ? "Hola" : undefined))`. Lo que devuelve se manda a la charla del evento.
 
-**En Python o en n8n** hay SDK y nodos listos, sin dependencias: [sdks/python](../sdks/python) (`LinkviaBot`: verifica la firma, contesta, `send`, `edit`, `typing`, `stream`…) y [sdks/n8n](../sdks/n8n) (un trigger que verifica la firma, un nodo para escribir y tres plantillas para importar: menú con botones, agente con IA y aviso de pedido). Cómo instalarlos, en el README de cada uno. Todavía no están en PyPI ni en npm. **En Make** se arma con sus módulos de siempre (Webhooks, JSON, HTTP): los pasos, con la verificación de la firma, en `sdks/make`.
+**En Python o en n8n** hay SDK y nodos listos, sin dependencias: [sdks/python](../sdks/python) (`LinkviaBot`: verifica la firma, contesta, `send`, `edit`, `typing`, `stream`…) y [sdks/n8n](../sdks/n8n) (un trigger que verifica la firma, un nodo para escribir y tres plantillas para importar: menú con botones, agente con IA y aviso de pedido). Cómo instalarlos, en el README de cada uno. Todavía no están en PyPI ni en npm. **En Make** se arma con sus módulos de siempre (Webhooks, JSON, HTTP): los pasos, con la verificación de la firma, en [sdks/make](../sdks/make).
 
 ### Varios agentes con un solo webhook (cuenta de gestor)
 

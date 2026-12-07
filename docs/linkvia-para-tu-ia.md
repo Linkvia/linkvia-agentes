@@ -15,7 +15,8 @@ Una app de chat igual a WhatsApp en la que del otro lado contesta el agente (bot
 ## Credenciales (las da el registro, una sola vez)
 
 - `LINKVIA_WEBHOOK_SECRET` (`whsec_…`): para verificar la firma de los eventos.
-- `LINKVIA_API_KEY` (`lv_…`): para llamar a la API con `authorization: Bearer <clave>`.
+- `LINKVIA_API_KEY` (`lv_…`): para llamar a la API con `authorization: Bearer <clave>`. Mejor todavía, la **clave del bot** (`lvb_…`, la crea el dueño en el panel, en **Seguridad y claves**): sirve solo para la API del bot (`/bot/v0/…`, `/wa/v21.0/…` y `PUT /business/shortcuts`), así que si se filtra no abre el panel.
+- Hay SDK sin dependencias en el repo público `linkvia/linkvia-agentes`: `sdks/node` (`LinkViaBot`, con los tipos del contrato) y `sdks/python` (`LinkviaBot`). Si el usuario usa Node o Python, conviene usarlos.
 
 ## Reglas que el bot tiene que cumplir
 
@@ -31,7 +32,8 @@ Una app de chat igual a WhatsApp en la que del otro lado contesta el agente (bot
 
 Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `redelivered: true` si el mensaje esperó en la cola porque el bot estaba caído. Salvo `ping`, traen también `conversation: { id, channel: "app" | "widget" }` y `user: { id, sharedData }`.
 
-- `user.id`: id seudónimo, distinto para cada negocio. No es el teléfono.
+- `user.id`: id seudónimo, distinto para cada negocio. Guardar el estado del cliente con este id (o por `conversation.id`).
+- `user.phone`: el celular con el que entró a Linkvia, verificado, en E.164 (`"+5493511234567"`), como el `wa_id` de WhatsApp. Llega siempre en los eventos que traen `sharedData`, sin pedir permiso; no viene para invitados del widget. Sirve para reconocer a un cliente que ya está en el sistema del negocio; para usarlo en otra cosa (escribirle por otro lado, publicidad) hay que pedir permiso con `requestConsent` y `phone`.
 - `user.sharedData`: solo los datos que el cliente aceptó compartir: `name`, `phone`, `email`, `address`.
 - `user.guest: true`: escribe desde el widget de la web del negocio sin cuenta. `sharedData` vacío; puede mandar fotos, videos y documentos chicos (hasta ~3 MB, 20 por día) y su ubicación, pero no compartir datos, mandar audios ni aceptar avisos. Si después entra con su celular, sigue el mismo `conversation.id` pero cambia `user.id`: guardar el estado por `conversation.id`.
 - `user.membership` (solo agentes privados): cómo entró, `{ via: "link", link }` o `{ via: "list", link, reference }`.
@@ -44,17 +46,19 @@ Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `r
   "contractVersion": "0", "type": "message", "eventId": "evt_1",
   "business": { "handle": "donluis" },
   "conversation": { "id": "conv_1", "channel": "app" },
-  "user": { "id": "usr_1", "sharedData": { "name": "Ana" } },
+  "user": { "id": "usr_1", "phone": "+5493511234567", "sharedData": { "name": "Ana" } },
   "message": { "id": "msg_1", "text": "hola", "sentAt": "2026-10-21T20:41:00.000Z" }
 }
 ```
 
 `message` puede traer además:
-- `choice: { id, title, kind }`: el cliente tocó un botón u opción. Decidir por `choice.id`.
+- `choice: { id, title, kind }`: el cliente tocó un botón, una opción o un atajo del menú (`kind: "shortcut"`). Decidir por `choice.id`.
 - `replyTo: { id, from: "user" | "bot", text }`: citó un mensaje.
 - `image: { url, mimeType, width, height }`, `audio: { url, mimeType, durationMs }`, `video: { url, mimeType, width, height, durationMs }` (MP4, WebM o MOV, hasta 16 MB), `document: { url, mimeType, filename }` (PDF, Word, Excel, PowerPoint, OpenOffice, TXT o CSV, hasta 3 MB): se bajan con `GET url` sin clave (el link está firmado y vence a las 48 horas; después, `GET` a la misma dirección sin `?exp=…&sig=…` con `authorization: Bearer <LINKVIA_API_KEY>`, o un link nuevo desde el historial; un link vencido responde 401). En ese caso `text` es el comentario o un resumen ("📷 Foto", "🎤 Mensaje de voz", "🎥 Video", "📄 nombre.pdf"). En el plan Free los archivos se borran a los 90 días: si hacen falta, bajarlos al llegar.
 - `location: { latitude, longitude }` (`text` = "📍 Ubicación"); si responde a un `requestLocation`, trae `replyTo` con el pedido.
 - `forwarded: true`: lo reenvió de otro chat.
+- GIF: llega como `image` con `mimeType: "image/gif"` y `text` = "🎞️ GIF" si no escribió nada. Es una reacción, no una foto para procesar: contestar a la charla, no pedirle que saque una foto.
+- `source: { type: "widget", page?, ref? }`: escribió desde el widget de la web del negocio (`page` = la página, `ref` = el `data-ref` del widget). Lo informa el navegador: usarlo como contexto, nunca para dar permisos o precios.
 
 ### Los otros eventos
 
@@ -64,14 +68,18 @@ Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `r
 - `start`: el cliente abrió el chat con un link de campaña (`/@<handle>?start=qr-patio-aljibe7`) o tocó **Empezar** en el chat vacío, como el `/start` de Telegram. Trae `start: { payload, firstTime }`: `payload` es lo que vino en `?start=` (letras, números, `-` y `_`, hasta 64; vacío si tocó Empezar) y `firstTime` dice si no tenía al negocio en sus chats. Sirve para saludar solo. Llega solo si el negocio lo activó (`PATCH /business` `{"startEvent": true}`).
 - `handback`: una persona del negocio atendió la charla desde el panel y se la devolvió al bot. Trae `handback: { agentName, since }`. Mientras tanto el bot no recibió los mensajes: leer el historial para ponerse al día. Llega solo si el negocio lo activó (`PATCH /business` `{"handbackEvent": true}`).
 
+- `pollVote`: votó en una encuesta (`poll`). Trae `pollVote: { messageId, question, selected: [{ id, title }] }` con todo lo que tiene marcado ahora (vacío si sacó el voto). Llega de nuevo cada vez que cambia. Lo que se responda se muestra.
+- `orderFollowUp`: un pedido (`order`) sigue en `pending`. Trae `order: { messageId, reference?, total, currency, status, sentAt, statusAt }` y `followUp: { reason: "unpaid" | "staff", agentName? }`. Linkvia no le escribe nada al cliente: el bot decide si le escribe y qué. Llega solo si el negocio lo activó (`PATCH /business` `{"orderEvents": true}`).
 - `buttonTap`: el cliente tocó un botón con `silent: true` (no escribe nada en el chat). Trae `buttonTap: { messageId, id, title }`. Responder `{"contractVersion":"0","actions":[],"toast":"Agregado ✓"}` (el `toast` se ve un momento) y, si hace falta, editar el mensaje del botón.
 - `notice`: el cliente aceptó, rechazó o canceló un aviso ofrecido con la acción `notice`. Trae `notice: { id, title, status: "accepted" | "declined" | "cancelled", expiresAt? }`.
 - `status`: tildes para el bot, como los `statuses` de WhatsApp. Trae `status: { messageIds, status: "delivered" | "read", at }`. Llega solo si el negocio lo activó (`PATCH /business` `{"statusEvents": true}`).
 - `broadcast`: qué pasó con una difusión del negocio. Trae `broadcast: { id?, status: "delivered" | "read" | "replied" | "optedOut" | "optedIn", at }` (`replied` = primera respuesta en la semana después de recibirla; `optedOut` = tocó "No recibir más"; `id` es el que devolvió `POST /business/broadcast`). Llega solo si el negocio lo activó (`PATCH /business` `{"broadcastEvents": true}`) y nunca en el formato de WhatsApp.
-- `contact` (`contact: { status: "added" | "removed" | "blocked" | "unblocked" }`), `cleared` (vació el chat: borrar la memoria de la charla) y `streamStopped` (tocó **Detener** en una respuesta de a partes; trae `stream: { messageId, text }`: cortar el modelo). Llegan solo si el negocio lo activó (`PATCH /business` `{"chatEvents": true}`).
+- `contact` (`contact: { status: "added" | "removed" | "blocked" | "unblocked" }`), `cleared` (vació el chat: borrar la memoria de la charla), `streamStopped` (tocó **Detener** en una respuesta de a partes; trae `stream: { messageId, text }`: cortar el modelo) y `edited` (corrigió un mensaje suyo; trae `edited: { messageId, text, editedAt }` con el texto nuevo completo). Llegan solo si el negocio lo activó (`PATCH /business` `{"chatEvents": true}`).
 - `dataDeletion`: el cliente borró sus datos con el agente. Trae `user: { id }` y `conversations` (ids borradas). **Borrar todo lo guardado de ese `user.id`** (Ley 25.326). Llega siempre.
 
-`consent`, `reaction`, `start`, `handback`, `buttonTap`, `notice`, `status`, `broadcast`, `contact`, `cleared`, `streamStopped` y `dataDeletion` son de mejor esfuerzo: si el bot falla o no los conoce, no cuenta como caída. Un bot que no los usa puede responder `actions: []`. En `status`, `broadcast`, `contact`, `cleared`, `streamStopped` y `dataDeletion` lo que se responda no se muestra.
+Linkvia puede sumar tipos de evento nuevos (siempre apagados hasta que el negocio los activa): a uno desconocido, responder `{"contractVersion":"0","actions":[]}` sin tratarlo como error.
+
+`consent`, `reaction`, `start`, `handback`, `pollVote`, `orderFollowUp`, `buttonTap`, `notice`, `status`, `broadcast`, `contact`, `cleared`, `streamStopped`, `edited` y `dataDeletion` son de mejor esfuerzo: si el bot falla o no los conoce, no cuenta como caída. Un bot que no los usa puede responder `actions: []`. En `status`, `broadcast`, `contact`, `cleared`, `streamStopped`, `edited` y `dataDeletion` lo que se responda no se muestra.
 
 ## Respuesta del webhook
 
@@ -88,7 +96,7 @@ Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `r
 | `list` | `text`, `button` (lo que dice el botón que la abre), `sections: [{ title?, rows: [{ id, title, description? }] }]` (hasta 10 filas en total), opcional `header`, `footer` |
 | `carousel` | `text?`, `cards: [{ title, description?, imageUrl?, buttons?: [{ id, title }] (hasta 2) o link?: { label, url } }]` (1 a 10) |
 | `catalog` | `items: [{ id, title, description?, priceCents?, currency?, imageUrl? }]` (`priceCents` en centavos) |
-| `image` | `url` (https, JPG/PNG/WebP/GIF, hasta 4 MB), `caption?` |
+| `image` | `url` (https, JPG/PNG/WebP/GIF, hasta 4 MB) o `mediaId` (ver `POST /bot/v0/media`), `caption?` |
 | `document` | `url` (https, PDF, Word, Excel, PowerPoint, OpenOffice, TXT o CSV, hasta 4 MB), `filename` (de su extensión sale el tipo), `caption?` |
 | `audio` | `url` (https, OGG/Opus, MP3, M4A o WebM, hasta 4 MB), `durationMs?`. Se ve como mensaje de voz |
 | `video` | `url` (https, MP4, WebM o MOV, hasta 16 MB), `caption?` |
@@ -98,7 +106,12 @@ Campos comunes: `contractVersion`, `type`, `eventId`, `business: { handle }`; `r
 | `link` | `text`, `label`, `url` (https), opcional `header`, `footer` |
 | `copyCode` | `text`, `code` (hasta 64 caracteres) |
 | `requestConsent` | `dataTypes: ["name" \| "phone" \| "email" \| "address"]`, `purpose` (para qué, en palabras del cliente) |
-| `handoff` | `reason?`: pasa la charla a una persona del negocio. Aparece arriba en la bandeja **Atención** del panel; mientras una persona la atiende, el bot no recibe los mensajes del cliente |
+| `handoff` | `reason?`, `team?` (un área del negocio, por ejemplo `"ventas"`): pasa la charla a una persona del negocio. Aparece arriba en la bandeja **Atención** del panel; mientras una persona la atiende, el bot no recibe los mensajes del cliente |
+| `poll` | `question` (hasta 255), `options: [{ id, title }]` (2 a 12, títulos hasta 100), `multiple?`. Votar no escribe en el chat: llega `pollVote` |
+| `order` | Tarjeta de pedido con botón **Pagar**: `items: [{ title, quantity?, amount? }]` (1 a 30), `total` (pesos con hasta 2 decimales, no centavos), `currency?` (`"ARS"` o `"USD"`), `reference?`, `title?`, `note?`, `payUrl?` (https, el link de pago del negocio: Linkvia no cobra ni guarda datos de pago), `status?` (`pending`, `paid`, `preparing`, `onTheWay`, `delivered`, `cancelled`). Se actualiza hasta 30 días con `PATCH /bot/v0/messages/{id}` y el pedido entero |
+| `webApp` | `text`, `label`, `url` (https): un botón que abre una página del negocio adentro del chat (solo negocios verificados; si no, en otra pestaña). La página recibe `#linkvia=<token>`; el servidor del bot lo verifica con el `webhookSecret` (en los SDK, `bot.webAppSession(token)` o `verify_web_app_token`) y obtiene `{ handle, userId, conversationId, messageId, exp, jti }` |
+
+`image`, `document`, `audio` y `video` aceptan `mediaId` en vez de `url`. Cada botón de `buttons` acepta además `silent: true`: tocarlo no escribe en el chat y llega `buttonTap`.
 
 Cualquier acción puede llevar `sponsored: { by: "Anunciante" }` si es publicidad (se ve marcada; tope 1 por persona, agente y semana). Mandar publicidad sin marcar va contra las reglas.
 
@@ -122,6 +135,12 @@ Base `https://app.linkvia.com.ar/api`, encabezados `authorization: Bearer <LINKV
 | `POST /bot/v0/stream` | `{ conversationId }` | Empezar una respuesta de a partes. Devuelve `{ messageId }` |
 | `POST /bot/v0/stream/{messageId}` | `{ text }` | Sumar texto al final (mandar cada 100 a 300 ms, no por token). Si responde `stopped: true`, el cliente tocó Detener: cortar el modelo |
 | `POST /bot/v0/stream/{messageId}/end` | `{}` o `{ text }` | Terminarla. Con `text`, ese reemplaza todo. Sin nada en 60 s se cierra sola |
+| `PUT /bot/v0/messages/{id}/reaction` | `{ emoji }` | Reaccionar a un mensaje del cliente de las últimas 48 horas (`""` la saca). No es un mensaje: no avisa ni cuenta para el tope |
+| `POST /bot/v0/media?filename=carta.pdf` | los bytes del archivo, con su `content-type` | Subir un archivo una vez y mandarlo por `mediaId` las veces que haga falta. Devuelve `{ id }`; vence a los 30 días |
+| `PUT /business/shortcuts` | `{ shortcuts: [{ id, title, description? }] }` (0 a 10) | El menú de atajos del agente. Al tocar uno llega un `message` con `choice.kind: "shortcut"` |
+| `POST /bot/v0/learnings` | `{ text }` | Proponer algo que el agente aprendió de cómo contestó el equipo (después de un `handback`). El dueño lo aprueba en el panel. Sin datos de personas (400) |
+| `GET /bot/v0/learnings` | | Lo que el dueño aprobó, para sumarlo a las instrucciones del agente |
+| `GET /bot/v0/updates?offset=0&timeout=25` | | Solo para un bot **sin servidor** (webhook `linkvia:sin-servidor`): pide los eventos, como `getUpdates` de Telegram. `offset` = último `updateId` + 1 confirma los anteriores |
 
 ### Difusiones (un mismo mensaje a los clientes que ya escribieron)
 
