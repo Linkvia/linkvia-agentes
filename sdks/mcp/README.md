@@ -41,8 +41,4 @@ La clave de API está en el panel, en **Seguridad y claves**. La del bot (`lvb_�
 
 ## Lo que todavía no hace
 
-- Un conector para agregar desde claude.ai sin instalar nada, que entre con el mail del dueño en vez de la clave y con permiso solo para números y difusiones. Está pendiente en el issue #283.
-
-## Tests
-
-Linkvia lo prueba contra la API de verdad y por stdio en cada versión.
+- Un conector para agregar desde claude.ai sin instalar nada, que entre con el mail del dueño en vez de la clave y con permiso solo para números y difusiones. Está en camino.

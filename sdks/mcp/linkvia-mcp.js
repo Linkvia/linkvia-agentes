@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 "use strict";
-// Servidor MCP de Linkvia (#283), para usar Linkvia hablando con Claude (Claude Desktop, Claude Code
+// Servidor MCP de Linkvia, para usar Linkvia hablando con Claude (Claude Desktop, Claude Code
 // o cualquier cliente MCP). Corre en la compu del dueño, por stdio, con la clave de API del negocio
 // en la variable LINKVIA_API_KEY: la clave nunca pasa por el chat. Sin dependencias (Node 20+).
 //
