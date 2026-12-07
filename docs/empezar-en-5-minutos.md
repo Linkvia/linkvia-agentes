@@ -76,7 +76,7 @@ Linkvia hace un `POST` a tu webhook por cada mensaje:
   "eventId": "evt_…",
   "business": { "handle": "donluis" },
   "conversation": { "id": "conv_…", "channel": "app" },
-  "user": { "id": "usr_…", "sharedData": {} },
+  "user": { "id": "usr_…", "phone": "+5493511234567", "sharedData": {} },
   "message": { "id": "msg_…", "text": "hola", "sentAt": "2026-10-21T20:41:00.000Z" }
 }
 ```
@@ -87,7 +87,8 @@ Tu bot contesta en menos de 10 segundos con las acciones a mostrar:
 { "contractVersion": "0", "actions": [{ "type": "text", "text": "¡Hola! ¿Qué te preparamos?" }] }
 ```
 
-- `user.id` es un id distinto para cada negocio, no el teléfono. Los datos del cliente (nombre, teléfono, email, dirección) llegan en `user.sharedData` solo si el cliente aceptó compartirlos con tu negocio. Para pedirlos usá la acción `requestConsent`.
+- `user.id` es un id distinto para cada negocio: guardá tus datos con ese id. `user.phone` es el celular con el que el cliente entró a Linkvia, verificado, como el `wa_id` de WhatsApp (no viene si escribe sin cuenta desde el widget). Sirve para reconocer a un cliente que ya tenés cargado; para usarlo en otra cosa, pedile permiso.
+- Los otros datos del cliente (nombre, email, dirección) llegan en `user.sharedData` solo si aceptó compartirlos con tu negocio. Para pedirlos usá la acción `requestConsent`.
 - Cuando el cliente toca un botón, llega un mensaje con `message.choice.id`, el `id` que le pusiste al botón.
 - Además de `message`, pueden llegar `ping`, `consent`, `reaction` y, si los activás en el panel, `start` (el cliente abrió el chat con un link de campaña o tocó **Empezar**) y `handback` (una persona del negocio te devuelve la charla). Si no los usás, contestá `"actions": []`.
 - Si tu bot se cae, los mensajes no se pierden: esperan en una cola hasta 24 horas y te llegan cuando vuelve, con `redelivered: true`.
@@ -119,6 +120,18 @@ Un modelo de lenguaje suele tardar más de 10 segundos. En ese caso:
 3. Mandá la respuesta cuando la tengas: `POST https://app.linkvia.com.ar/api/bot/v0/messages` con `{"contractVersion":"0","conversationId":"…","actions":[…]}`.
 
 Las dos llamadas llevan el encabezado `authorization: Bearer lv_…`. Si el cliente no te escribió en las últimas 24 horas (una promo, un recordatorio), podés mandarle hasta 5 mensajes por día en ese chat. También podés mandar la respuesta de a partes, para que el cliente la vea escribirse como en ChatGPT, y pedir el historial de la charla para darle contexto a tu modelo. Está todo en la [guía completa](conectar-un-bot.md#5-agentes-de-ia-contestar-más-tarde-y-de-a-partes).
+
+## Con un SDK
+
+Si preferís no escribir la firma y las llamadas a mano, hay SDK sin dependencias para [Node](../sdks/node) y [Python](../sdks/python), y nodos para [n8n](../sdks/n8n). En [Make](../sdks/make) se arma con sus módulos de siempre.
+
+```js
+import http from "node:http";
+import { LinkViaBot, isMessage } from "@linkvia/sdk"; // npm install ./sdks/node
+
+const bot = new LinkViaBot({ webhookSecret: process.env.LINKVIA_WEBHOOK_SECRET, apiKey: process.env.LINKVIA_API_KEY });
+http.createServer(bot.handler((evento) => (isMessage(evento) ? `Recibí: ${evento.message.text}` : undefined))).listen(4000);
+```
 
 ## ¿Lo armás con una IA?
 

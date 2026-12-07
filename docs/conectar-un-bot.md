@@ -135,9 +135,9 @@ curl 'https://app.linkvia.com.ar/api/bot/v0/updates?offset=0&timeout=25' -H 'aut
 - Lo que no se pide en 24 horas se borra. Al pasar a un webhook de verdad, lo que esperaba se descarta.
 - No hace falta `webhookSecret`: los eventos los pide el bot, con su clave, por https.
 
-Con el SDK de Node es un loop: `await new LinkViaBot({ apiKey }).poll(async (event) => (isMessage(event) ? "Hola" : undefined))`. Lo que devuelve se manda a la charla del evento.
+Con el [SDK de Node](../sdks/node) es un loop: `await new LinkViaBot({ apiKey }).poll(async (event) => (isMessage(event) ? "Hola" : undefined))`. Lo que devuelve se manda a la charla del evento.
 
-**En Python o en n8n** hay SDK y nodos listos, sin dependencias: [sdks/python](../sdks/python) (`LinkviaBot`: verifica la firma, contesta, `send`, `edit`, `typing`, `stream`…) y [sdks/n8n](../sdks/n8n) (un trigger que verifica la firma, un nodo para escribir y tres plantillas para importar: menú con botones, agente con IA y aviso de pedido). Cómo instalarlos, en el README de cada uno. Todavía no están en PyPI ni en npm. **En Make** se arma con sus módulos de siempre (Webhooks, JSON, HTTP): los pasos, con la verificación de la firma, en `sdks/make`.
+**En Python o en n8n** hay SDK y nodos listos, sin dependencias: [sdks/python](../sdks/python) (`LinkviaBot`: verifica la firma, contesta, `send`, `edit`, `react`, `upload_media`, `typing`, `stream`, `poll`, `propose_learning`…) y [sdks/n8n](../sdks/n8n) (un trigger que verifica la firma, un nodo para escribir, reaccionar, subir archivos y cargar los atajos, y tres plantillas para importar: menú con botones, agente con IA y aviso de pedido). Cómo instalarlos, en el README de cada uno. Todavía no están en PyPI ni en npm. **En Make** se arma con sus módulos de siempre (Webhooks, JSON, HTTP): los pasos, con la verificación de la firma, en [sdks/make](../sdks/make).
 
 ### Varios agentes con un solo webhook (cuenta de gestor)
 
@@ -207,7 +207,7 @@ Content-Type: application/pdf
 <los bytes del archivo>
 ```
 
-La respuesta es `{"id":"…"}`, y después: `{"type":"document","mediaId":"…","filename":"carta.pdf"}`. El id sirve solo para tu negocio, se puede mandar las veces que quieras y **vence a los 30 días** (después, subilo de nuevo). Una acción lleva `url` o `mediaId`, no los dos. Se aceptan los mismos tipos y pesos que con `url` (hasta 16 MB un video, 4 MB lo demás); al subirlo se revisa que sea una foto, video, audio o documento y que no pase su peso, y al mandarlo se revisa como uno bajado de un link. Hasta 200 archivos por día, 30 por minuto y de a 2 a la vez, y entre todos los que tengas guardados, hasta 200 MB (reusá los ids). Con el SDK: `const { id } = await bot.uploadMedia(bytes, { contentType: "application/pdf", filename: "carta.pdf" })`.
+La respuesta es `{"id":"…"}`, y después: `{"type":"document","mediaId":"…","filename":"carta.pdf"}`. El id sirve solo para tu negocio, se puede mandar las veces que quieras y **vence a los 30 días** (después, subilo de nuevo). Una acción lleva `url` o `mediaId`, no los dos. Se aceptan los mismos tipos y pesos que con `url` (hasta 16 MB un video, 4 MB lo demás); al subirlo se revisa que sea una foto, video, audio o documento y que no pase su peso, y al mandarlo se revisa como uno bajado de un link. Hasta 200 archivos por día, 30 por minuto y de a 2 a la vez, y entre todos los que tengas guardados, hasta 200 MB (reusá los ids). Con el SDK: `const { id } = await bot.uploadMedia(bytes, { contentType: "application/pdf", filename: "carta.pdf" })`; en Python, `bot.upload_media(datos, "application/pdf", "carta.pdf")`.
 
 Si tu bot está en TypeScript y **lee** el `url` de una acción de foto, video, audio o documento (no solo la arma), ahora es `string | undefined`: puede venir `mediaId` en su lugar.
 
@@ -265,7 +265,7 @@ curl -X DELETE https://app.linkvia.com.ar/api/bot/v0/messages/<id> -H "authoriza
 
 Sirve para un pedido que cambia de estado en la misma burbuja o un carrito con + y −. Las fotos, archivos, carruseles y respuestas de a partes que se están escribiendo no se editan. Con el SDK: `bot.edit(id, action)` y `bot.delete(id)`.
 
-**Reaccionar a un mensaje del usuario**, como un negocio en WhatsApp (un 👍 a "¿me confirmás el pedido?"): `PUT /bot/v0/messages/<id>/reaction` con `{"emoji":"👍"}`, donde `<id>` es el del mensaje que te llegó en el evento. Un solo emoji por mensaje: otro lo reemplaza y `{"emoji":""}` lo saca. El usuario lo ve colgando de su burbuja. No es un mensaje: no le llega aviso ni cuenta para el tope. Solo a mensajes del usuario de las últimas 48 horas, no mientras la charla la atiende una persona, y hasta 30 por minuto en cada charla (después, 429). Responde `{"messageId","emoji"}`; 400 si no es un solo emoji y 404 si el mensaje no es del usuario o no es de una charla tuya. Con el SDK: `bot.react(id, "👍")`.
+**Reaccionar a un mensaje del usuario**, como un negocio en WhatsApp (un 👍 a "¿me confirmás el pedido?"): `PUT /bot/v0/messages/<id>/reaction` con `{"emoji":"👍"}`, donde `<id>` es el del mensaje que te llegó en el evento. Un solo emoji por mensaje: otro lo reemplaza y `{"emoji":""}` lo saca. El usuario lo ve colgando de su burbuja. No es un mensaje: no le llega aviso ni cuenta para el tope. Solo a mensajes del usuario de las últimas 48 horas, no mientras la charla la atiende una persona, y hasta 30 por minuto en cada charla (después, 429). Responde `{"messageId","emoji"}`; 400 si no es un solo emoji y 404 si el mensaje no es del usuario o no es de una charla tuya. Con el SDK: `bot.react(id, "👍")` (igual en Python).
 
 **Mini apps en el chat** (`webApp`). Un botón que abre **una página tuya adentro del chat**, sin salir de Linkvia, como las Web Apps de Telegram: la carta con carrito, un turnero, un formulario largo. Lleva `text` (hasta 1024 caracteres), `label` (el botón, hasta 24) y `url`; los textos más largos se recortan y no lleva `header` ni `footer`. La `url` es un link `https` completo de hasta 2000 caracteres, con un dominio público (ni una IP ni `localhost`), sin `#` y sin usuario ni clave adentro; vuelve normalizada. Pasa por los mismos controles que cualquier link (ver "Links y estafas").
 
@@ -430,7 +430,7 @@ curl https://app.linkvia.com.ar/api/bot/v0/learnings -H "authorization: Bearer $
 - De 3 a 300 caracteres. No se guarda de qué charla salió, solo el texto.
 - Hasta 30 esperando al dueño (después, 429 hasta que revise alguno), 50 propuestas por día y 200 aprobados.
 - `GET` devuelve solo lo aprobado. Lo que el dueño descarta u olvida se borra y deja de venir: leé la lista entera cada tanto (por ejemplo, una vez por hora) en vez de sumar.
-- Con el SDK: `bot.proposeLearning("…")` y `bot.learnings()`. También con la clave del bot (`lvb_…`). Aprobar, corregir y descartar es solo del dueño, con la sesión de su mail.
+- Con el SDK: `bot.proposeLearning("…")` y `bot.learnings()` (en Python, `bot.propose_learning("…")` y `bot.learnings()`). También con la clave del bot (`lvb_…`). Aprobar, corregir y descartar es solo del dueño, con la sesión de su mail.
 
 ## 6. Panel del negocio
 

@@ -17,13 +17,13 @@ Con Docker, lo mismo dentro de `/home/node/.n8n/nodes`. No tiene dependencias. N
 
 | Campo | De dónde sale |
 | --- | --- |
-| Clave de API (`lv_…`) | El alta del negocio o el panel (Perfil → Clave de API). La usa el nodo Linkvia para escribir. |
-| Secreto del webhook (`whsec_…`) | El alta o el panel. El trigger rechaza (401) lo que no esté firmado con él. |
+| Clave del bot o de API | Mejor la **clave del bot** (`lvb_…`): la crea el dueño en el panel, en **Seguridad y claves**, y solo sirve para la API del bot, así que si se filtra desde n8n no abre el panel. También anda la clave de API del negocio (`lv_…`), la del alta. La usa el nodo Linkvia para escribir. |
+| Secreto del webhook (`whsec_…`) | El alta o el panel (**Seguridad y claves**). El trigger rechaza (401) lo que no esté firmado con él. |
 | Dirección de la API | `https://app.linkvia.com.ar/api` |
 
 ## Linkvia Trigger
 
-1. Sumá el nodo y copiá su **Production URL** en el panel del negocio (Perfil → Webhook). Activá el flujo.
+1. Sumá el nodo y copiá su **Production URL** en el panel del negocio (**Tu bot → Webhook de tu bot**). Activá el flujo.
 2. Elegí qué eventos corren el flujo (por defecto, los mensajes). Los pings de Linkvia y los eventos no elegidos se contestan solos.
 3. Elegí cómo contestar:
    - **Al recibir, sin acciones** (por defecto): Linkvia recibe el OK enseguida y el flujo escribe cuando quiera con el nodo Linkvia. Sirve para agentes de IA que tardan.
@@ -43,6 +43,10 @@ El evento sale tal cual llega (ver `docs/conectar-un-bot.md`): `{{ $json.message
 | Editar / Borrar un mensaje | Uno de tus mensajes de las últimas 48 horas |
 | Mover la ubicación en vivo | Mueve una ubicación en tiempo real (la del repartidor), como mucho cada 5 segundos. Con **Terminarla**, se corta en ese punto. Se empieza con **Mandar acciones**: `{"type":"location","latitude":…,"longitude":…,"name":"Tu repartidor","live":30}`, y el id sale en `messages[0].id`. |
 | Leer el historial | Los últimos mensajes, en `messages`, para darle contexto al agente |
+| Reaccionar a un mensaje | Un emoji colgando del mensaje del usuario (vacío lo saca), como un negocio en WhatsApp. No es un mensaje: no le llega aviso ni cuenta para el tope. El id ya viene del trigger. |
+| Subir un archivo | Sube el archivo de un campo binario (de Read Binary File, HTTP Request…) y devuelve su `id`. Después lo mandás con **Mandar acciones**: `{"type":"document","mediaId":"{{ $json.id }}","filename":"carta.pdf"}` (o `image`, `video`, `audio`). Vence a los 30 días. |
+| Cargar los atajos | El menú de atajos del agente (de 0 a 10), en JSON. Al tocar uno llega un mensaje con `message.choice.kind` = `shortcut`. |
+| Proponer un aprendizaje / Leer los aprendizajes | Lo que tu agente aprendió de cómo contestó el equipo: queda esperando a que el dueño lo apruebe en el panel. Leelos para sumarlos a las instrucciones de tu agente. |
 
 **Conversación** viene puesta como `{{ $json.conversation.id }}`: si el nodo va después del trigger, no hay que tocarla.
 

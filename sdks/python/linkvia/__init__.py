@@ -186,7 +186,8 @@ def to_actions(reply: Reply) -> List[Action]:
     if isinstance(reply, dict):
         return [reply]
     if isinstance(reply, (list, tuple)):
-        return list(reply)
+        # Un texto suelto en la lista es un mensaje de texto: ``["Listo", {"type": "image", ...}]``.
+        return [{"type": "text", "text": item} if isinstance(item, str) else item for item in reply]
     raise TypeError(f"No sé mandar {type(reply).__name__}: devolvé un texto, una acción o una lista de acciones")
 
 
@@ -472,6 +473,30 @@ class LinkviaBot:
         """Borra uno de tus mensajes de las últimas 48 horas: queda "Se eliminó este mensaje"."""
         self._call("DELETE", f"/bot/v0/messages/{urllib.parse.quote(message_id, safe='')}", {})
 
+    def react(self, message_id: str, emoji: str) -> None:
+        """Reacciona con un emoji a un mensaje del usuario (de las últimas 48 horas), como un negocio
+        en WhatsApp. Uno solo por mensaje: otro lo reemplaza y ``""`` lo saca. No es un mensaje: no
+        le llega aviso ni cuenta para el tope. Hasta 30 por minuto en cada charla.
+
+            bot.react(evento["message"]["id"], "👍")
+        """
+        self._call("PUT", f"/bot/v0/messages/{urllib.parse.quote(message_id, safe='')}/reaction", {"emoji": emoji})
+
+    def upload_media(self, data: bytes, content_type: str, filename: Optional[str] = None) -> Dict[str, str]:
+        """Sube un archivo para mandarlo después por su id, las veces que haga falta (vence a los 30 días).
+
+            with open("carta.pdf", "rb") as f:
+                media = bot.upload_media(f.read(), "application/pdf", "carta.pdf")
+            bot.send(conversation_id, {"type": "document", "mediaId": media["id"], "filename": "carta.pdf"})
+
+        Devuelve ``{"id": "…"}``. Hasta 16 MB un video y 4 MB lo demás.
+        """
+        query = f"?filename={urllib.parse.quote(filename, safe='')}" if filename else ""
+        result = self._call("POST", f"/bot/v0/media{query}", raw=(bytes(data), content_type))
+        if not isinstance(result, dict) or not result.get("id"):
+            raise LinkviaError("Linkvia no devolvió el id del archivo", 502)
+        return {"id": result["id"]}
+
     def typing(self, conversation_id: str) -> None:
         """Muestra "escribiendo…" por 15 segundos (o hasta que llegue el mensaje)."""
         self._call("POST", "/bot/v0/typing", {"conversationId": conversation_id})
@@ -499,23 +524,39 @@ class LinkviaBot:
         """
         self._call("PUT", "/business/shortcuts", {"shortcuts": shortcuts})
 
-    def _call(self, method: str, path: str, body: Optional[Any] = None) -> Any:
+    def propose_learning(self, text: str) -> Dict[str, Any]:
+        """Propone algo que tu agente aprendió de cómo contestó el equipo (por ejemplo, después de un
+        ``handback``, leyendo con ``history`` qué contestó la persona). Queda esperando a que el dueño
+        lo apruebe, lo corrija o lo descarte en el panel. Sin datos de personas: con un mail, un
+        teléfono o un documento, Linkvia lo rechaza (400).
+
+            bot.propose_learning("Los sábados cerramos a las 15")
+        """
+        return self._call("POST", "/bot/v0/learnings", {"text": text})
+
+    def learnings(self) -> List[Dict[str, Any]]:
+        """Lo que el dueño aprobó (y quizás corrigió), para sumarlo a las instrucciones de tu agente."""
+        return (self._call("GET", "/bot/v0/learnings") or {}).get("learnings", [])
+
+    def _call(self, method: str, path: str, body: Optional[Any] = None, raw: Optional[Tuple[bytes, str]] = None) -> Any:
         if not self._api_key:
             raise LinkviaError("Falta api_key para escribir por iniciativa propia", 401)
         headers = {"authorization": f"Bearer {self._api_key}", "user-agent": f"linkvia-python/{__version__}"}
         if self._agent:
             headers["linkvia-agent"] = self._agent
         data = None
-        if body is not None:
+        if raw is not None:
+            data, headers["content-type"] = raw
+        elif body is not None:
             headers["content-type"] = "application/json"
             data = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        status, raw = self._transport(method, f"{self.api_url}{path}", headers, data)
-        if status == 204 or not raw:
+        status, answer = self._transport(method, f"{self.api_url}{path}", headers, data)
+        if status == 204 or not answer:
             if status >= 300:
                 raise LinkviaError(f"Linkvia respondió {status}", status)
             return None
         try:
-            parsed = json.loads(raw.decode("utf-8"))
+            parsed = json.loads(answer.decode("utf-8"))
         except ValueError:
             parsed = {}
         if status >= 300:  # una redirección tampoco es una respuesta válida: no se sigue

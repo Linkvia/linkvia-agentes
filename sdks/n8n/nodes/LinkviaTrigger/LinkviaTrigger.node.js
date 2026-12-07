@@ -11,6 +11,7 @@ const EVENTS = [
   { name: "Empezó la charla (start)", value: "start" },
   { name: "Datos compartidos (consent)", value: "consent" },
   { name: "Devolución de una persona (handback)", value: "handback" },
+  { name: "Pedido sin pagar para retomar (orderFollowUp)", value: "orderFollowUp" },
   { name: "Aviso aceptado o rechazado (notice)", value: "notice" },
   { name: "Entregado o leído (status)", value: "status" },
   { name: "Qué pasó con una difusión (broadcast)", value: "broadcast" },
@@ -46,7 +47,7 @@ class LinkviaTrigger {
       properties: [
         {
           displayName:
-            "Copiá la Production URL de este nodo en el panel del negocio (Perfil → Webhook). Los pings de Linkvia se contestan solos y no corren el flujo.",
+            "Copiá la Production URL de este nodo en el panel del negocio (Tu bot → Webhook de tu bot). Los pings de Linkvia se contestan solos y no corren el flujo.",
           name: "aviso",
           type: "notice",
           default: "",

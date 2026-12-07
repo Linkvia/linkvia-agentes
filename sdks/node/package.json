@@ -1,0 +1,45 @@
+{
+  "name": "@linkvia/sdk",
+  "version": "0.1.0",
+  "description": "Para conectar el bot o agente de un negocio a Linkvia: recibir mensajes, contestar, escribir de a partes.",
+  "license": "MIT",
+  "homepage": "https://negocios.linkvia.com.ar/#/desarrolladores",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linkvia/linkvia-agentes.git",
+    "directory": "sdks/node"
+  },
+  "keywords": [
+    "linkvia",
+    "chatbot",
+    "bot",
+    "agente",
+    "whatsapp"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contract": {
+      "types": "./dist/contract/index.d.ts",
+      "default": "./dist/contract/index.js"
+    },
+    "./signature": {
+      "types": "./dist/contract/signature.d.ts",
+      "default": "./dist/contract/signature.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false
+}

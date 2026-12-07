@@ -38,7 +38,9 @@ class FakeApi:
         self.responses = list(responses)
 
     def __call__(self, method, url, headers, body):
-        self.calls.append((method, url, headers, json.loads(body) if body else None))
+        if body and headers.get("content-type") == "application/json":
+            body = json.loads(body)
+        self.calls.append((method, url, headers, body or None))
         return self.responses.pop(0) if self.responses else (200, b"{}")
 
 
@@ -212,6 +214,35 @@ class Escribir(unittest.TestCase):
 
 
 class SinServidor(unittest.TestCase):
+    def test_reacciona_a_un_mensaje_del_usuario(self):
+        api = FakeApi((200, b'{"messageId":"m 1","emoji":"\xf0\x9f\x91\x8d"}'))
+        bot = LinkviaBot(api_key="lv_x", transport=api)
+        bot.react("m 1", "👍")
+        method, url, headers, body = api.calls[0]
+        self.assertEqual((method, url, body), ("PUT", "https://app.linkvia.com.ar/api/bot/v0/messages/m%201/reaction", {"emoji": "👍"}))
+        self.assertEqual(headers["authorization"], "Bearer lv_x")
+
+    def test_sube_un_archivo_y_devuelve_su_id(self):
+        api = FakeApi((201, b'{"id":"med_1"}'))
+        bot = LinkviaBot(api_key="lvb_x", transport=api)
+        self.assertEqual(bot.upload_media(b"%PDF-1.4", "application/pdf", "carta del día.pdf"), {"id": "med_1"})
+        method, url, headers, body = api.calls[0]
+        self.assertEqual((method, url), ("POST", "https://app.linkvia.com.ar/api/bot/v0/media?filename=carta%20del%20d%C3%ADa.pdf"))
+        self.assertEqual((headers["content-type"], body), ("application/pdf", b"%PDF-1.4"))
+        with self.assertRaises(LinkviaError) as err:
+            LinkviaBot(api_key="lv_x", transport=FakeApi((413, b'{"error":"El archivo pesa demasiado"}'))).upload_media(b"x", "image/png")
+        self.assertEqual(err.exception.status, 413)
+
+    def test_aprendizajes(self):
+        api = FakeApi((201, b'{"id":"a1","text":"Los s\xc3\xa1bados cerramos a las 15","status":"pending"}'), (200, b'{"learnings":[{"id":"a1","status":"approved"}]}'))
+        bot = LinkviaBot(api_key="lv_x", transport=api)
+        self.assertEqual(bot.propose_learning("Los sábados cerramos a las 15")["status"], "pending")
+        self.assertEqual(bot.learnings(), [{"id": "a1", "status": "approved"}])
+        self.assertEqual([(c[0], c[1].rsplit("/api", 1)[1], c[3]) for c in api.calls], [
+            ("POST", "/bot/v0/learnings", {"text": "Los sábados cerramos a las 15"}),
+            ("GET", "/bot/v0/learnings", None),
+        ])
+
     def test_poll_pide_contesta_y_confirma(self):
         evento = {"type": "message", "conversation": {"id": "conv-1"}, "message": {"text": "hola"}}
         api = FakeApi(
@@ -322,6 +353,8 @@ class Acciones(unittest.TestCase):
     def test_to_actions(self):
         self.assertEqual(to_actions(None), [])
         self.assertEqual(to_actions("hola"), [{"type": "text", "text": "hola"}])
+        # Un texto suelto adentro de la lista también es un mensaje de texto.
+        self.assertEqual(to_actions(["Listo", {"type": "handoff"}]), [{"type": "text", "text": "Listo"}, {"type": "handoff"}])
         with self.assertRaises(TypeError):
             to_actions(3)
         with self.assertRaises(TypeError):
