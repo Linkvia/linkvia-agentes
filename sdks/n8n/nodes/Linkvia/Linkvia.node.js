@@ -29,7 +29,7 @@ class Linkvia {
       group: ["output"],
       version: 1,
       subtitle: '={{$parameter["operation"]}}',
-      description: "Escribe en las charlas de Linkvia: mensajes, botones, escribiendo…, leído",
+      description: "Escribe en las charlas de Linkvia: mensajes, botones, archivos, reacciones, escribiendo…, leído",
       defaults: { name: "Linkvia" },
       inputs: ["main"],
       outputs: ["main"],
@@ -49,6 +49,11 @@ class Linkvia {
             { name: "Mover la ubicación en vivo", value: "moveLocation", action: "Mover la ubicación en tiempo real" },
             { name: "Borrar un mensaje", value: "delete", action: "Borrar un mensaje" },
             { name: "Leer el historial", value: "history", action: "Leer los últimos mensajes" },
+            { name: "Reaccionar a un mensaje", value: "react", action: "Reaccionar con un emoji a un mensaje del usuario" },
+            { name: "Subir un archivo", value: "uploadMedia", action: "Subir un archivo para mandarlo por su id" },
+            { name: "Cargar los atajos", value: "setShortcuts", action: "Cargar el menú de atajos del agente" },
+            { name: "Proponer un aprendizaje", value: "proposeLearning", action: "Proponer algo que aprendió el agente" },
+            { name: "Leer los aprendizajes", value: "learnings", action: "Leer lo que el dueño aprobó" },
           ],
           default: "sendText",
         },
@@ -64,6 +69,52 @@ class Linkvia {
           placeholder: "Hoy hay tarta de ricota de la abuela Teté hasta las 20",
           description: "Admite *negrita*, _cursiva_ y Markdown",
           displayOptions: show("sendText", "edit"),
+        },
+        {
+          displayName: "Mensaje del usuario",
+          name: "userMessageId",
+          type: "string",
+          required: true,
+          default: "={{ $json.message.id }}",
+          description: "El id de un mensaje del usuario de las últimas 48 horas; si viene del Linkvia Trigger, ya está puesto",
+          displayOptions: show("react"),
+        },
+        {
+          displayName: "Emoji",
+          name: "emoji",
+          type: "string",
+          default: "👍",
+          description: "Uno solo. Vacío saca la reacción. No es un mensaje: no le llega aviso ni cuenta para el tope",
+          displayOptions: show("react"),
+        },
+        {
+          displayName: "Campo binario",
+          name: "binaryPropertyName",
+          type: "string",
+          required: true,
+          default: "data",
+          description: "El campo con el archivo (por ejemplo, el que deja Read Binary File o HTTP Request). Hasta 16 MB un video y 4 MB lo demás. El id vence a los 30 días.",
+          displayOptions: show("uploadMedia"),
+        },
+        {
+          displayName: "Atajos",
+          name: "shortcuts",
+          type: "json",
+          required: true,
+          default: '[{ "id": "menu", "title": "Ver la carta" }, { "id": "humano", "title": "Hablar con alguien" }]',
+          description: "De 0 a 10, reemplazan los que había. Al tocar uno llega un mensaje con message.choice.kind = shortcut",
+          displayOptions: show("setShortcuts"),
+        },
+        {
+          displayName: "Aprendizaje",
+          name: "learning",
+          type: "string",
+          typeOptions: { rows: 2 },
+          required: true,
+          default: "",
+          placeholder: "Los sábados cerramos a las 15",
+          description: "Queda esperando a que el dueño lo apruebe en el panel. Sin mails, teléfonos ni documentos de personas",
+          displayOptions: show("proposeLearning"),
         },
         {
           displayName: "Acciones",
@@ -135,6 +186,10 @@ class Linkvia {
     const out = [];
     for (let i = 0; i < items.length; i++) {
       try {
+        if (this.getNodeParameter("operation", i) === "uploadMedia") {
+          out.push({ json: await uploadMedia(this, i, base), pairedItem: { item: i } });
+          continue;
+        }
         const request = buildRequest(this, i);
         const response = await this.helpers.httpRequestWithAuthentication.call(this, "linkviaApi", {
           method: request.method,
@@ -154,6 +209,32 @@ class Linkvia {
     }
     return [out];
   }
+}
+
+async function uploadMedia(ctx, i, base) {
+  const field = String(ctx.getNodeParameter("binaryPropertyName", i, "data"));
+  const binary = ctx.helpers.assertBinaryData(i, field);
+  const bytes = await ctx.helpers.getBinaryDataBuffer(i, field);
+  const contentType = binary.mimeType || "application/octet-stream";
+  const query = binary.fileName ? `?filename=${encodeURIComponent(binary.fileName)}` : "";
+  const response = await ctx.helpers.httpRequestWithAuthentication.call(ctx, "linkviaApi", {
+    method: "POST",
+    url: `${base}/bot/v0/media${query}`,
+    headers: { "content-type": contentType },
+    body: bytes,
+    json: false,
+  });
+  const data = Buffer.isBuffer(response) ? JSON.parse(response.toString("utf8")) : typeof response === "string" ? JSON.parse(response) : response;
+  if (!data || typeof data.id !== "string") throw new Error("Linkvia no devolvió el id del archivo");
+  return { id: data.id, mimeType: contentType, ...(binary.fileName && { filename: binary.fileName }) };
+}
+
+function parseShortcuts(value) {
+  const parsed = typeof value === "string" ? JSON.parse(value) : value;
+  if (!Array.isArray(parsed) || parsed.some((s) => !s || typeof s !== "object" || typeof s.title !== "string")) {
+    throw new Error('Los atajos van en una lista y cada uno necesita un "title"');
+  }
+  return parsed;
 }
 
 function parseActions(value) {
@@ -210,6 +291,18 @@ function buildRequest(ctx, i) {
         method: "GET",
         path: `/bot/v0/conversations/${id("conversationId")}/messages?limit=${Number(ctx.getNodeParameter("limit", i, 50))}`,
       };
+    case "react":
+      return {
+        method: "PUT",
+        path: `/bot/v0/messages/${id("userMessageId")}/reaction`,
+        body: { emoji: String(ctx.getNodeParameter("emoji", i, "")) },
+      };
+    case "setShortcuts":
+      return { method: "PUT", path: "/business/shortcuts", body: { shortcuts: parseShortcuts(ctx.getNodeParameter("shortcuts", i)) } };
+    case "proposeLearning":
+      return { method: "POST", path: "/bot/v0/learnings", body: { text: String(ctx.getNodeParameter("learning", i)) } };
+    case "learnings":
+      return { method: "GET", path: "/bot/v0/learnings" };
     default:
       throw new Error(`Operación desconocida: ${operation}`);
   }

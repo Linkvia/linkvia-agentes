@@ -1,6 +1,6 @@
 # SDK de Linkvia para Python
 
-Para conectar el bot o agente de un negocio a Linkvia desde Python: verifica la firma de los eventos, contesta, escribe después y manda respuestas de a partes. No tiene dependencias: alcanza con Python 3.9 o más nuevo.
+Para conectar el bot o agente de un negocio a Linkvia desde Python: verifica la firma de los eventos, contesta, escribe después, reacciona, sube archivos y manda respuestas de a partes. No tiene dependencias: alcanza con Python 3.9 o más nuevo.
 
 Todavía no está publicado en PyPI. Mientras tanto se instala desde el repo:
 
@@ -90,6 +90,28 @@ bot.delete(message_id)
 bot.read(conversation_id)                         # tildes azules
 historial = bot.history(conversation_id, limit=20)
 bot.set_shortcuts([{"id": "menu", "title": "Ver la carta"}])
+bot.react(evento["message"]["id"], "👍")          # una reacción a su mensaje: sin aviso ni tope
+```
+
+## Mandar un archivo tuyo
+
+Sin publicarlo en ningún lado: lo subís una vez y lo mandás por su id las veces que quieras (vence a los 30 días).
+
+```python
+with open("carta.pdf", "rb") as f:
+    media = bot.upload_media(f.read(), "application/pdf", "carta.pdf")
+bot.send(conversation_id, ["Te paso la carta", {"type": "document", "mediaId": media["id"], "filename": "carta.pdf"}])
+```
+
+En una lista, un texto suelto es un mensaje de texto.
+
+## Lo que aprendió tu agente
+
+Cuando una persona del equipo te devuelve la charla (`handback`), leé con `history` qué contestó y proponé lo que tu agente debería saber. El dueño lo aprueba, lo corrige o lo descarta en el panel.
+
+```python
+bot.propose_learning("Los sábados cerramos a las 15")
+aprobados = bot.learnings()  # sumalos a las instrucciones de tu agente
 ```
 
 ## Respuestas de a partes (agentes de IA)
