@@ -49,11 +49,11 @@ La guía paso a paso está en **[docs/empezar-en-5-minutos.md](docs/empezar-en-5
 | [openapi.json](https://negocios.linkvia.com.ar/openapi.json) | La referencia de la API en OpenAPI 3.1, para importar en Postman o generar un cliente. Se lee también en [negocios.linkvia.com.ar/#/desarrolladores](https://negocios.linkvia.com.ar/#/desarrolladores) |
 | [ejemplos/node/bot.mjs](ejemplos/node/bot.mjs) | Bot mínimo en Node 18+, sin dependencias |
 | [ejemplos/python/bot.py](ejemplos/python/bot.py) | Bot mínimo en Python 3.9+, sin dependencias |
-| [sdks/node/](sdks/node/) | SDK para Node 22+, con los tipos del contrato: verifica la firma, contesta, escribe después, edita, reacciona, sube archivos, manda respuestas de a partes y pide los mensajes sin servidor |
-| [sdks/python/](sdks/python/) | SDK para Python: verifica la firma, contesta, escribe después, edita, reacciona, sube archivos y manda respuestas de a partes |
-| [sdks/n8n/](sdks/n8n/) | Nodos para n8n: un trigger con la firma verificada, un nodo para contestar y tres flujos de ejemplo para importar |
+| [sdks/node/](sdks/node/) | SDK para Node 22+, con los tipos del contrato: verifica la firma, contesta, escribe después, edita, reacciona, sube archivos, firma pases, manda respuestas de a partes y pide los mensajes sin servidor |
+| [sdks/python/](sdks/python/) | SDK para Python: verifica la firma, contesta, escribe después, edita, reacciona, sube archivos, firma pases y manda respuestas de a partes |
+| [sdks/n8n/](sdks/n8n/) | Nodos para n8n: un trigger con la firma verificada, un nodo para contestar, mandar difusiones y más, y cuatro flujos de ejemplo para importar |
 | [sdks/make/](sdks/make/) | Cómo armar el bot en Make con sus módulos de siempre, con la verificación de la firma |
-| [sdks/mcp/](sdks/mcp/) | Linkvia en Claude: un servidor MCP local para que el dueño pida sus números o mande una difusión (la manda solo con su sí) |
+| [sdks/mcp/](sdks/mcp/) | Linkvia en Claude: el dueño del negocio ve sus números y manda difusiones hablando con Claude Desktop o Claude Code, siempre confirmando antes |
 | [plantillas/](plantillas/) | **Agentes listos para vender** a negocios: turnos de belleza, gastronomía con delivery y take away, canchas y clases. Con panel, seña y cobro |
 | [casos/](casos/) | **Ideas de agentes de consumo** con cómo cobrarlos: vencimientos, gastos, inglés, lista de compras y más |
 | [docs/cobrar-con-mercado-pago.md](docs/cobrar-con-mercado-pago.md) | Cómo cobra tu agente con la cuenta de Mercado Pago del negocio |
