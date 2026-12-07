@@ -119,6 +119,8 @@ Límites: 24 caracteres en títulos de botones y opciones, 72 en descripciones d
 
 ## API (para escribir por iniciativa propia)
 
+Toda la API, con ejemplos, está en OpenAPI en `https://negocios.linkvia.com.ar/openapi.json`.
+
 Base `https://app.linkvia.com.ar/api`, encabezados `authorization: Bearer <LINKVIA_API_KEY>` y `content-type: application/json`. Solo en conversaciones del propio negocio, mientras el cliente lo tenga en sus chats y no lo haya bloqueado (si no, error 400).
 
 **Tope sin que te escriban:** si el cliente escribió en las últimas 24 horas, no hay tope. Si no (promos, recordatorios), hasta 5 mensajes por día y por chat (cada acción cuenta como uno; el día va en hora UTC); pasado el tope, error 429 y no se manda nada. Durante 24 horas después de un `start`, `reaction`, `consent`, `handback` o un mensaje `redelivered` tampoco hay tope.
