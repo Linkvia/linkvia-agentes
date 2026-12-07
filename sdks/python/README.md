@@ -148,3 +148,15 @@ session = verify_web_app_token(webhook_secret, token)  # dict con handle, userId
 ```
 
 `userId` es el mismo seudónimo de los eventos. El token vence a los 10 minutos.
+
+## Pase firmado: entrar ya reconocido
+
+Un link a tu chat que tu bot reconoce, firmado con tu `webhook_secret` (por ejemplo, para que tu bot de WhatsApp conteste una vez y la charla siga en Linkvia):
+
+```python
+link = bot.pase_link(ref, handle="@tu_handle", start="whatsapp")  # ref: un id al azar que guardás con el wa_id
+# Al abrirlo, tu bot recibe el evento start con event["start"]["signed"]["ref"] == ref.
+```
+
+Para el widget, `sign_pase(webhook_secret, "@tu_handle", ref, expires_in_seconds)` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhook_secret` aunque tu bot no use webhook; `app_url` cambia la dirección de la app.
+

@@ -1,0 +1,34 @@
+{
+  "name": "Linkvia · Difusión desde tu sistema",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "mandar-difusion", "authentication": "headerAuth", "responseMode": "lastNode", "options": {} },
+      "name": "Pedido de difusión",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "id": "4b1e7c2a-3d5f-4e6a-8b9c-0d1e2f3a4b01",
+      "webhookId": "linkvia-difusion-desde-tu-sistema",
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "Clave de tu sistema" } }
+    },
+    {
+      "parameters": {
+        "operation": "broadcast",
+        "audience": "={{ $json.body.grupo }}",
+        "broadcastText": "={{ $json.body.mensaje }}",
+        "maxPeople": "={{ $json.body.tope ?? 500 }}"
+      },
+      "name": "Mandar la difusión",
+      "type": "n8n-nodes-linkvia.linkvia",
+      "typeVersion": 1,
+      "position": [220, 0],
+      "id": "4b1e7c2a-3d5f-4e6a-8b9c-0d1e2f3a4b02",
+      "credentials": { "linkviaApi": { "id": "", "name": "Linkvia API (clave de API)" } }
+    }
+  ],
+  "connections": {
+    "Pedido de difusión": { "main": [[{ "node": "Mandar la difusión", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

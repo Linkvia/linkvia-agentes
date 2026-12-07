@@ -1,0 +1,12 @@
+{
+  "name": "linkvia-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor MCP de Linkvia: ver los números del negocio y mandar difusiones hablando con Claude.",
+  "license": "MIT",
+  "homepage": "https://negocios.linkvia.com.ar/#/desarrolladores",
+  "bin": { "linkvia-mcp": "linkvia-mcp.js" },
+  "main": "linkvia-mcp.js",
+  "files": ["linkvia-mcp.js"],
+  "engines": { "node": ">=20" }
+}

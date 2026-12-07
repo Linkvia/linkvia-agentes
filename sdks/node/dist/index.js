@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION, } from "./contract/index.js";
-import { SIGNATURE_HEADER, verifySignature, verifyWebAppToken } from "./contract/signature.js";
-export { verifyWebAppToken };
+import { SIGNATURE_HEADER, signPase, verifySignature, verifyWebAppToken } from "./contract/signature.js";
+export { signPase, verifyWebAppToken };
 export class LinkViaError extends Error {
     status;
     code;
@@ -51,6 +51,30 @@ export class LinkViaBot {
         }
         return verifyWebAppToken(this.webhookSecret, token, { ...opts, ...(handle !== undefined && { handle }) });
     }
+    // --- Pase firmado ---
+    /**
+     * El link a tu chat en Linkvia con un pase firmado: quien lo abre entra ya reconocido. Por ejemplo,
+     * tu bot de WhatsApp contesta una vez con este link y la charla sigue en Linkvia: tu bot recibe
+     * `start.signed.ref` y sabe de qué charla viene. `ref` es un id tuyo al azar (sin datos personales,
+     * ni el teléfono); dura de 60 segundos a 7 días (por defecto, una hora), y es de la primera persona
+     * que lo abre. Con cuenta de gestor, el agente es el de `forAgent`. `appUrl` es la dirección de la
+     * app (por defecto, la de `apiUrl` sin `/api`).
+     */
+    paseLink(ref, opts = {}) {
+        if (!this.webhookSecret)
+            throw new LinkViaError("Falta webhookSecret para firmar un pase", 401);
+        const handle = (opts.handle ?? this.agent ?? "").replace(/^@/, "").toLowerCase();
+        if (!handle)
+            throw new LinkViaError('Decí de qué agente es el link: bot.paseLink(ref, { handle: "@tu_agente" })', 400);
+        const params = new URLSearchParams();
+        if (opts.start)
+            params.set("start", opts.start);
+        params.set("pase", signPase(this.webhookSecret, { handle, ref, ...(opts.expiresInSeconds !== undefined && { expiresInSeconds: opts.expiresInSeconds }) }));
+        if (opts.text)
+            params.set("text", opts.text);
+        const app = (opts.appUrl ?? this.apiUrl.replace(/\/api$/, "")).replace(/\/+$/, "");
+        return `${app}/@${handle}?${params.toString().replace(/\+/g, "%20")}`;
+    }
     // --- Recibir ---
     /** Verifica la firma y devuelve el evento. Tira un error si no viene de Linkvia. */
     parseWebhook(rawBody, signature) {
@@ -72,9 +96,12 @@ export class LinkViaBot {
                 res.writeHead(405).end();
                 return;
             }
-            let raw = "";
+            // Se junta en bytes y se pasa a texto al final: sumar los pedazos como texto rompe una ñ o un
+            // emoji que llegó partido entre dos paquetes, y la firma no coincide.
+            const chunks = [];
             for await (const chunk of req)
-                raw += chunk;
+                chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            const raw = Buffer.concat(chunks).toString("utf8");
             let event;
             try {
                 event = this.parseWebhook(raw, req.headers[SIGNATURE_HEADER]);

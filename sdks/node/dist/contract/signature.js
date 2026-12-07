@@ -81,3 +81,64 @@ export function verifyWebAppToken(secret, token, opts = {}) {
 function webAppHmac(secret, data) {
     return createHmac("sha256", secret).update(`linkvia/webapp/v1.${data}`).digest();
 }
+/** Lo más que puede durar un pase: 7 días. */
+export const PASE_MAX_SECONDS = 7 * 86_400;
+/** Lo que dura un pase si no decís otra cosa: una hora. */
+export const PASE_DEFAULT_SECONDS = 3_600;
+/** Tolerancia con el reloj del servidor del negocio al mirar la duración máxima. */
+const PASE_CLOCK_SKEW_SECONDS = 300;
+/** Lo que acepta `ref` en un pase: un id tuyo sin espacios, como `data-ref`. */
+export const PASE_REF_RE = /^[A-Za-z0-9_.:/-]{1,100}$/;
+const PASE_PREFIX = "lvp1";
+/**
+ * Pase firmado: lo arma TU servidor para que alguien entre a Linkvia ya reconocido (un link, un QR,
+ * el widget de tu web, o el link que tu bot de WhatsApp manda para seguir la charla en Linkvia).
+ * Es `lvp1.<datos en base64url>.<firma en base64url>`, con la firma
+ * `HMAC-SHA256(webhookSecret, "linkvia/pase/v1.<datos>")`. Linkvia lo verifica con tu secreto y te
+ * manda `start.signed.ref` solo si es tuyo y no venció. Nunca lo armes en el navegador: el
+ * `webhookSecret` no sale de tu servidor.
+ */
+export function signPase(secret, pase, now = Math.floor(Date.now() / 1000)) {
+    const handle = pase.handle.replace(/^@/, "").toLowerCase();
+    if (!PASE_REF_RE.test(pase.ref))
+        throw new Error("ref lleva letras, números y - _ . : /, hasta 100");
+    const seconds = pase.expiresInSeconds ?? PASE_DEFAULT_SECONDS;
+    if (!Number.isInteger(seconds) || seconds < 60 || seconds > PASE_MAX_SECONDS)
+        throw new Error("expiresInSeconds va de 60 segundos a 7 días");
+    const data = Buffer.from(JSON.stringify({ handle, ref: pase.ref, exp: now + seconds })).toString("base64url");
+    return `${PASE_PREFIX}.${data}.${paseHmac(secret, data).toString("base64url")}`;
+}
+/** Lo que acepta Linkvia como pase en un link (sin verificar la firma): para filtrar antes. */
+export const PASE_RE = /^lvp1\.[A-Za-z0-9_-]{10,400}\.[A-Za-z0-9_-]{43}$/;
+/**
+ * Verifica un pase con el secreto del negocio. `expired` si la firma es buena pero venció (o dice
+ * durar más de 7 días); `invalid` si no es de este agente o está cambiado.
+ */
+export function readPase(secret, token, opts) {
+    const invalid = { error: "invalid" };
+    if (!secret || typeof token !== "string" || !PASE_RE.test(token))
+        return invalid;
+    const [, data, signature] = token.split(".");
+    const expected = paseHmac(secret, data);
+    const received = Buffer.from(signature, "base64url");
+    if (expected.length !== received.length || !timingSafeEqual(expected, received))
+        return invalid;
+    let p;
+    try {
+        p = JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
+    }
+    catch {
+        return invalid;
+    }
+    if (typeof p !== "object" || p === null || typeof p.handle !== "string" || typeof p.ref !== "string" || !PASE_REF_RE.test(p.ref) || !Number.isSafeInteger(p.exp))
+        return invalid;
+    if (p.handle.toLowerCase() !== opts.handle.replace(/^@/, "").toLowerCase())
+        return invalid;
+    const now = opts.now ?? Math.floor(Date.now() / 1000);
+    if (now > p.exp || p.exp - now > PASE_MAX_SECONDS + PASE_CLOCK_SKEW_SECONDS)
+        return { error: "expired" };
+    return { pase: { handle: p.handle.toLowerCase(), ref: p.ref, exp: p.exp } };
+}
+function paseHmac(secret, data) {
+    return createHmac("sha256", secret).update(`linkvia/pase/v1.${data}`).digest();
+}

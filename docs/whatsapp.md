@@ -27,6 +27,20 @@ Muchas empresas tienen el agente de IA armado en una plataforma de atención por
 
 Si tu proveedor no ofrece ninguno, escribinos a hola@linkvia.com.ar con el nombre de la plataforma y lo vemos juntos.
 
+## Que WhatsApp conteste una vez y la charla siga en Linkvia
+
+Si tu bot atiende un número de WhatsApp (cada charla le cuesta al negocio lo que cobra Meta), puede contestar el primer mensaje con un link a Linkvia y seguir ahí, sin costo por mensaje. Para que tu bot sepa de qué charla viene la persona, el link lleva un **pase firmado** con el secreto de tu agente de Linkvia:
+
+```ts
+// En tu bot de WhatsApp, con el SDK de Node. ref es un id al azar que tu bot guarda junto al wa_id.
+const ref = crypto.randomUUID();
+await guardar(ref, waId);
+const link = bot.paseLink(ref, { handle: "@tu_handle", start: "whatsapp", text: "Sigo por acá" });
+// "Seguimos por Linkvia, que es gratis y no se corta: " + link
+```
+
+Cuando la persona lo abre (con su cuenta, o sin cuenta si lo dejás), tu bot de Linkvia recibe el evento `start` con `start.signed.ref`, busca ese `ref` y retoma la charla donde quedó. En Python, `bot.pase_link(ref, handle="@tu_handle", start="whatsapp")`. No pongas el número en el `ref`. El evento `start` llega en el formato de Linkvia: un agente con el formato de WhatsApp no lo recibe, así que el agente al que lleva el link tiene que usar el formato de Linkvia. El detalle está en "Entrar ya reconocido", en la guía para conectar un bot.
+
 ## Lo que llega al webhook
 
 El mismo sobre que manda Meta: `object: "whatsapp_business_account"` → `entry[].changes[].value` con `messaging_product`, `metadata`, `contacts` y `messages`. El webhook solo tiene que contestar 200: las respuestas van después por `POST /messages`, como en WhatsApp.
@@ -34,7 +48,7 @@ El mismo sobre que manda Meta: `object: "whatsapp_business_account"` → `entry[
 - `wa_id` y `from` no son el teléfono del usuario: son el id de la conversación, distinto para cada negocio. Se usan igual, como `to` al contestar. En este formato no llega el teléfono; si lo necesitás, usá el contrato de Linkvia (viene en `user.phone`).
 - `contacts[].profile.name` trae el nombre solo si el usuario aceptó compartirlo con el negocio; si no, viene vacío.
 - `statuses` con `delivered` y `read` para los mensajes del bot, como los manda Meta, si el negocio lo activa en el panel ("Avisarle cuando sus mensajes llegan y se leen") o con `PATCH /business` `{"statusEvents": true}`. `recipient_id` es el id de la conversación.
-- Tipos: `text`, `image`, `video`, `audio` (`voice: true`), `document`, `location`, `interactive` (`button_reply` o `list_reply` cuando el usuario toca un botón o elige de una lista; un atajo del menú del agente también llega como `button_reply`, sin `context`) y `reaction`. Las citas y los reenvíos van en `context`. Un GIF del usuario llega como `image` con `mime_type: "image/gif"`.
+- Tipos: `text`, `image`, `video`, `audio` (`voice: true`), `document`, `location`, `interactive` (`button_reply` o `list_reply` cuando el usuario toca un botón o elige de una lista; un atajo del menú del agente también llega como `button_reply`, sin `context`) y `reaction`. Las citas y los reenvíos van en `context`. Un GIF del usuario llega como `image` con su primer cuadro en JPG (`mime_type: "image/jpeg"`), así lo abre cualquier bot; un GIF de antes o sin cuadro llega con `mime_type: "image/gif"`. Con un comentario, un GIF llega igual que una foto (como pasa en WhatsApp). Si necesitás el GIF animado, usá el contrato propio (`message.image.gif`).
 - Fotos, videos, audios y archivos traen un `id`: con `GET /api/wa/v21.0/{id}` (y la clave de API o la del bot) se pide su `url` y después se baja con un `GET` a esa `url`. La `url` está firmada y vence a las 48 horas (como la de WhatsApp, que vence a los 5 minutos): si venció, se pide de nuevo. También se baja mandando la clave de API (o la del bot) en `Authorization: Bearer`, como hacen los bots de WhatsApp, aunque el link haya vencido. Sin clave, un link vencido responde 401. En el plan Free los archivos de las charlas se borran a los 90 días (y antes si el negocio pasa de 1 GB): ahí `GET /api/wa/v21.0/{id}` y la `url` responden 404, y el usuario ve "Archivo vencido". Si el bot necesita el archivo, que lo baje apenas llega.
 - Lo que no tiene equivalente en WhatsApp no se manda, como la respuesta a un pedido de datos del contrato de Linkvia, `user.membership` (cómo entró una persona a un agente privado), `user.guest` (escribe sin cuenta desde el widget), `user.autoMessagesOff` (apagó tus mensajes automáticos: te enterás con el 131050), `user.consents` (el permiso para datos sensibles), `message.source` (desde qué página del widget y qué `data-ref` escriben), el evento `orderFollowUp` (retomar un pedido sin pagar), el evento `broadcast` (qué pasó con una difusión) o el evento `dataDeletion` (el usuario borró sus datos con el agente; si tu negocio declaró datos sensibles, usá el formato de Linkvia para enterarte y borrar lo tuyo). Si los necesitás, usá el formato de Linkvia ([Conectar el bot de un negocio](conectar-un-bot.md)).
 

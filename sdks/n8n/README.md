@@ -46,21 +46,26 @@ El evento sale tal cual llega (ver `docs/conectar-un-bot.md`): `{{ $json.message
 | Reaccionar a un mensaje | Un emoji colgando del mensaje del usuario (vacío lo saca), como un negocio en WhatsApp. No es un mensaje: no le llega aviso ni cuenta para el tope. El id ya viene del trigger. |
 | Subir un archivo | Sube el archivo de un campo binario (de Read Binary File, HTTP Request…) y devuelve su `id`. Después lo mandás con **Mandar acciones**: `{"type":"document","mediaId":"{{ $json.id }}","filename":"carta.pdf"}` (o `image`, `video`, `audio`). Vence a los 30 días. |
 | Cargar los atajos | El menú de atajos del agente (de 0 a 10), en JSON. Al tocar uno llega un mensaje con `message.choice.kind` = `shortcut`. |
+| Mirar el alcance de una difusión | El **Grupo** en palabras ("los que compraron el último mes en Carlos Paz") y cómo lo entendió Linkvia: `description`, `active` (a cuántos les llega), `hidden` (los que no, por el tope semanal o porque se dieron de baja) y `left` (difusiones que te quedan esta semana). No manda nada. |
+| Mandar una difusión | Mira el alcance y manda el **Mensaje** a ese grupo, como en el panel: marcado **Difusión**, en silencio y con "No recibir más". Con **Tope de personas**, si el grupo salió más grande, no se manda y el nodo falla con el alcance. Devuelve el alcance más `id`, `count`, `sent` y, si es de noche, `scheduledFor`. Para seguir qué pasa con ella, prendé el evento `broadcast` y elegilo en el Linkvia Trigger. |
 | Proponer un aprendizaje / Leer los aprendizajes | Lo que tu agente aprendió de cómo contestó el equipo: queda esperando a que el dueño lo apruebe en el panel. Leelos para sumarlos a las instrucciones de tu agente. |
+
+Las difusiones usan la **clave de API** del negocio (`lv_…`), no la del bot, y piden que el dueño haya prendido **Mandar difusiones con la clave de API** en el panel (Atención). Tienen los mismos topes que el panel: una por semana a cada persona, 2 por semana por negocio, hasta 1000 caracteres, sin links acortados y 20 consultas de alcance por hora. Hacé una credencial "Linkvia API" aparte con esa clave y usala solo en estos nodos.
 
 **Conversación** viene puesta como `{{ $json.conversation.id }}`: si el nodo va después del trigger, no hay que tocarla.
 
 ## Plantillas
 
-En `plantillas/` hay tres flujos listos para importar (**Workflows → Import from File**). Al abrirlos, elegí tu credencial "Linkvia API" en los nodos de Linkvia, activá el flujo y copiá la Production URL del trigger en el panel.
+En `plantillas/` hay cuatro flujos listos para importar (**Workflows → Import from File**). Al abrirlos, elegí tu credencial "Linkvia API" en los nodos de Linkvia, activá el flujo y copiá la Production URL del trigger en el panel.
 
 | Plantilla | Qué hace |
 | --- | --- |
 | `menu-con-botones.json` | Contesta con botones (horarios, precios, hablar con alguien), una lista de precios y el pase a una persona del equipo (`handoff`). Todo en un nodo Code: cambiá los textos por los de tu negocio. |
 | `agente-con-ia.json` | Un agente con Claude: muestra "escribiendo…", lee los últimos 20 mensajes, se los pasa a la API de Anthropic y contesta. Necesita una credencial "Header Auth" con `x-api-key` y tu clave de Anthropic. Cambiá el texto de `SISTEMA` por lo que tiene que saber tu agente. |
+| `difusion-desde-tu-sistema.json` | Para tu CRM, tu tienda o una planilla: un webhook propio (con una clave en un encabezado) que recibe `{"grupo", "mensaje", "tope"}` y manda la difusión. Contesta con el alcance y el `id`. Sin `tope`, no manda a más de 500. |
 | `aviso-de-pedido.json` | Para tu sistema de pedidos: un webhook propio (con una clave en un encabezado) que recibe `{"conversationId", "pedido", "minutos", "aviso"}` y le escribe al cliente que su pedido salió. |
 
-Las tres se probaron en n8n 2.46 con eventos firmados como los manda Linkvia.
+Las tres primeras se probaron en n8n 2.46 con eventos firmados como los manda Linkvia; la de difusión, con un n8n de mentira contra la API.
 
 ## Tests
 
