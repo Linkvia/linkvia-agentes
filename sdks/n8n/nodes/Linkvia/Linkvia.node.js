@@ -29,7 +29,7 @@ class Linkvia {
       group: ["output"],
       version: 1,
       subtitle: '={{$parameter["operation"]}}',
-      description: "Escribe en las charlas de Linkvia: mensajes, botones, archivos, reacciones, escribiendo…, leído",
+      description: "Escribe en las charlas de Linkvia: mensajes, botones, archivos, reacciones, escribiendo…, leído y difusiones",
       defaults: { name: "Linkvia" },
       inputs: ["main"],
       outputs: ["main"],
@@ -54,6 +54,8 @@ class Linkvia {
             { name: "Cargar los atajos", value: "setShortcuts", action: "Cargar el menú de atajos del agente" },
             { name: "Proponer un aprendizaje", value: "proposeLearning", action: "Proponer algo que aprendió el agente" },
             { name: "Leer los aprendizajes", value: "learnings", action: "Leer lo que el dueño aprobó" },
+            { name: "Mirar el alcance de una difusión", value: "broadcastReach", action: "Mirar a quiénes les llega una difusión" },
+            { name: "Mandar una difusión", value: "broadcast", action: "Mandar una difusión a un grupo de clientes" },
           ],
           default: "sendText",
         },
@@ -168,6 +170,36 @@ class Linkvia {
           displayOptions: show("moveLocation"),
         },
         {
+          displayName: "Grupo",
+          name: "audience",
+          type: "string",
+          required: true,
+          default: "",
+          placeholder: "los que compraron el último mes en Carlos Paz",
+          description: "A quiénes, en palabras. Solo llega a quien ya le escribió al negocio. Necesita la clave de API (lv_…) y que el dueño haya prendido \"Mandar difusiones con la clave de API\"",
+          displayOptions: show("broadcastReach", "broadcast"),
+        },
+        {
+          displayName: "Mensaje",
+          name: "broadcastText",
+          type: "string",
+          typeOptions: { rows: 3 },
+          required: true,
+          default: "",
+          placeholder: "Este finde, 2x1 en pizzas grandes",
+          description: "Hasta 1000 caracteres, sin links acortados. Llega marcado Difusión, en silencio y con \"No recibir más\"",
+          displayOptions: show("broadcast"),
+        },
+        {
+          displayName: "Tope de personas",
+          name: "maxPeople",
+          type: "number",
+          typeOptions: { minValue: 0 },
+          default: 0,
+          description: "Si Linkvia entiende el grupo más grande que esto, no se manda y el nodo falla con el alcance. 0 = sin tope",
+          displayOptions: show("broadcast"),
+        },
+        {
           displayName: "Cantidad",
           name: "limit",
           type: "number",
@@ -188,6 +220,10 @@ class Linkvia {
       try {
         if (this.getNodeParameter("operation", i) === "uploadMedia") {
           out.push({ json: await uploadMedia(this, i, base), pairedItem: { item: i } });
+          continue;
+        }
+        if (this.getNodeParameter("operation", i) === "broadcast") {
+          out.push({ json: await broadcast(this, i, base), pairedItem: { item: i } });
           continue;
         }
         const request = buildRequest(this, i);
@@ -227,6 +263,23 @@ async function uploadMedia(ctx, i, base) {
   const data = Buffer.isBuffer(response) ? JSON.parse(response.toString("utf8")) : typeof response === "string" ? JSON.parse(response) : response;
   if (!data || typeof data.id !== "string") throw new Error("Linkvia no devolvió el id del archivo");
   return { id: data.id, mimeType: contentType, ...(binary.fileName && { filename: binary.fileName }) };
+}
+
+/**
+ * Una difusión, como en el panel: primero el alcance (el grupo en palabras, como lo entendió
+ * Linkvia) y después se manda a ese grupo. Con "Tope de personas", si el grupo salió más grande, no se manda.
+ */
+async function broadcast(ctx, i, base) {
+  const call = (path, body) =>
+    ctx.helpers.httpRequestWithAuthentication.call(ctx, "linkviaApi", { method: "POST", url: base + path, body, json: true });
+  const reach = await call("/business/broadcast/reach", { audience: String(ctx.getNodeParameter("audience", i)) });
+  const max = Number(ctx.getNodeParameter("maxPeople", i, 0)) || 0;
+  if (max > 0 && Number(reach.active) > max) {
+    throw new Error(`No se mandó: el grupo ("${reach.description}") llega a ${reach.active} ${Number(reach.active) === 1 ? "persona" : "personas"} y el tope es ${max}`);
+  }
+  if (!Number(reach.active)) return { ...reach, count: 0, sent: false };
+  const sent = await call("/business/broadcast", { audience: reach.audience, text: String(ctx.getNodeParameter("broadcastText", i)) });
+  return { ...reach, ...sent, sent: true };
 }
 
 function parseShortcuts(value) {
@@ -303,6 +356,8 @@ function buildRequest(ctx, i) {
       return { method: "POST", path: "/bot/v0/learnings", body: { text: String(ctx.getNodeParameter("learning", i)) } };
     case "learnings":
       return { method: "GET", path: "/bot/v0/learnings" };
+    case "broadcastReach":
+      return { method: "POST", path: "/business/broadcast/reach", body: { audience: String(ctx.getNodeParameter("audience", i)) } };
     default:
       throw new Error(`Operación desconocida: ${operation}`);
   }

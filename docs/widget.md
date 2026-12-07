@@ -58,6 +58,7 @@ Todas son atributos `data-` del `<script>`. Solo `data-handle` es obligatorio.
 | `data-text` | Un mensaje que queda escrito (la persona lo puede cambiar antes de mandarlo) | `Hola, quiero hacer un pedido` |
 | `data-start` | Nombre de campaña, para ver en el panel cuántos chats vinieron de la web | `web-home` |
 | `data-ref` | Qué anuncio, producto o sección es esta página. Tu bot lo recibe en cada mensaje. Letras, números y `- _ . : /`, hasta 100 | `anuncio-123` |
+| `data-pase` | Un pase firmado para quien ya entró a tu web: tu bot sabe quién es (ver abajo). Se arma del lado de tu sistema en cada página, nunca en el navegador | `lvp1.eyJo…` |
 | `data-mode` | `bubble` (globito, por defecto) o `inline` (dentro de la página) | `inline` |
 | `data-target` | En `inline`: dónde va el chat (selector CSS) | `#linkvia-chat` |
 | `data-load` | En `inline`, qué se ve antes del chat: `demo` (charla de muestra, por defecto), `click` (botón) o `visible` (el chat ya cargado) | `click` |
@@ -146,6 +147,7 @@ Si te preocupa perder a quien no quiere otra app, podés ofrecer seguir la charl
 
 - Tu bot sabe desde qué página le escriben: recibe en cada mensaje la página donde está el widget, solo el dominio y la ruta (`https://tuweb.com/carta`), y tu `data-ref` si lo pusiste. Lo que va después de `?` o `#` no se manda nunca, porque ahí suele haber datos personales o de campañas. El iframe se abre con `no-referrer`, así el navegador tampoco manda la dirección completa. No pongas datos de la persona en la ruta ni en `data-ref`.
 - La página y el `data-ref` los informa el navegador de la persona, así que alguien los puede falsear. Usalos para dar contexto ("veo que estás mirando la cabaña El Tero Pensativo"), no para dar permisos ni precios especiales.
+- Si en tu web la gente entra con su usuario, podés poner en la página un `data-pase` firmado con tu `webhookSecret` (con el SDK: `signPase` en Node o `sign_pase` en Python). Al abrir el chat, tu bot recibe el evento `start` con `start.signed.ref`, y ese sí no se puede falsear. Armalo para cada persona, corto (una hora alcanza) y con un `ref` al azar, sin datos personales. Detalle en "Entrar ya reconocido" de la guía para conectar un bot.
 - Tu web no ve los mensajes ni a la persona: el chat vive en el dominio de Linkvia y el navegador lo separa de tu página. Si prendés `data-notify`, tu web se entera de cuándo llega una respuesta y del nombre de quien respondió, nunca del texto. Tu agente recibe lo mismo que en la app: el seudónimo y solo los datos que la persona aceptó compartir.
 - Solo la vista del chat (`/@negocio?embed=1`) se puede mostrar dentro de otra web; el resto de la app y el panel, no.
 - Si tu agente es privado (panel → **Acceso**), el widget abre el chat solo para quien ya es miembro: a los demás les llega el link de invitación, no el widget.

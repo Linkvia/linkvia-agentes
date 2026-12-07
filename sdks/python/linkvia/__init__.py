@@ -43,6 +43,7 @@ __all__ = [
     "ReplyStream",
     "Toast",
     "is_message",
+    "sign_pase",
     "sign_payload",
     "to_actions",
     "verify_signature",
@@ -170,6 +171,31 @@ def verify_web_app_token(
     if handle is not None and handle.lstrip("@").lower() != session["handle"].lower():
         return None
     return {k: session[k] for k in ("handle", "userId", "conversationId", "messageId", "iat", "exp", "jti")}
+
+
+#: Lo más que puede durar un pase firmado: 7 días.
+PASE_MAX_SECONDS = 7 * 86400
+
+
+def sign_pase(secret: str, handle: str, ref: str, expires_in_seconds: int = 3600, now: Optional[int] = None) -> str:
+    """Pase firmado: para que alguien entre a Linkvia ya reconocido.
+
+    Lo arma tu servidor (nunca el navegador) con tu ``webhook_secret`` y va en el link
+    (``https://app.linkvia.com.ar/@tu_agente?pase=<pase>``) o en ``data-pase`` del widget. Si es tuyo
+    y no venció, tu bot recibe ``ref`` en el evento ``start`` (``start.signed.ref``). ``ref`` es tu id
+    al azar que tu sistema asocia con el cliente o la charla de WhatsApp: letras, números y
+    ``- _ . : /``, hasta 100, sin datos personales (ni el teléfono). Dura de 60 segundos a 7 días (por
+    defecto, una hora) y es de la primera persona que lo abre.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,100}", ref or ""):
+        raise ValueError("ref lleva letras, números y - _ . : /, hasta 100")
+    if not isinstance(expires_in_seconds, int) or not 60 <= expires_in_seconds <= PASE_MAX_SECONDS:
+        raise ValueError("expires_in_seconds va de 60 segundos a 7 días")
+    exp = (int(time.time()) if now is None else now) + expires_in_seconds
+    payload = json.dumps({"handle": handle.lstrip("@").lower(), "ref": ref, "exp": exp}, separators=(",", ":"))
+    data = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    sig = hmac.new(secret.encode("utf-8"), f"linkvia/pase/v1.{data}".encode("utf-8"), hashlib.sha256).digest()
+    return f"lvp1.{data}.{base64.urlsafe_b64encode(sig).decode('ascii').rstrip('=')}"
 
 
 # --- Respuestas ---
@@ -312,6 +338,31 @@ class LinkviaBot:
         if wanted is None and (self._api_key or "").startswith("lvg_"):
             raise LinkviaError('Con la clave de gestor, decí de qué agente es la mini app: bot.for_agent("@tu_agente")', 400)
         return verify_web_app_token(self._webhook_secret, token, handle=wanted)
+
+    def pase_link(
+        self,
+        ref: str,
+        handle: Optional[str] = None,
+        start: Optional[str] = None,
+        text: Optional[str] = None,
+        expires_in_seconds: int = 3600,
+        app_url: Optional[str] = None,
+    ) -> str:
+        """El link a tu chat en Linkvia con un pase firmado: quien lo abre entra ya reconocido.
+
+        Sirve, por ejemplo, para que tu bot de WhatsApp conteste una vez con este link y la charla siga
+        en Linkvia: tu bot recibe ``start.signed.ref`` y sabe de qué charla viene. ``handle`` es tu
+        agente (con cuenta de gestor, por defecto el de ``for_agent``). ``app_url`` es la dirección de
+        la app (por defecto, la de ``api_url`` sin ``/api``). Necesita ``webhook_secret``.
+        """
+        if not self._webhook_secret:
+            raise LinkviaError("Falta webhook_secret para firmar un pase", 401)
+        agent = (handle if handle is not None else self._agent or "").lstrip("@").lower()
+        if not agent:
+            raise LinkviaError("Decí de qué agente es el link: bot.pase_link(ref, handle=\"@tu_agente\")", 400)
+        params = {k: v for k, v in (("start", start), ("pase", sign_pase(self._webhook_secret, agent, ref, expires_in_seconds)), ("text", text)) if v}
+        app = (app_url or (self.api_url[: -len("/api")] if self.api_url.endswith("/api") else self.api_url)).rstrip("/")
+        return f"{app}/@{agent}?{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
 
     def __repr__(self) -> str:
         # Nunca mostrar las claves en logs.

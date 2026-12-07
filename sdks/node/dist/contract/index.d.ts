@@ -118,7 +118,10 @@ export interface BotInboundEvent {
     };
     message: {
         id: string;
-        /** Lo que escribió el usuario. Si mandó una foto, es el comentario de la foto, o "📷 Foto" si no escribió nada ("🎞️ GIF" si es un GIF). */
+        /**
+         * Lo que escribió el usuario. Si mandó una foto, es el comentario de la foto, o "📷 Foto" si no
+         * escribió nada. Un GIF sin comentario llega como "🎞️ GIF", o "🎞️ GIF: <qué muestra>" si se sabe.
+         */
         text: string;
         sentAt: string;
         /** El usuario lo reenvió desde otro chat (por ejemplo, la dirección que le pasó otro negocio). */
@@ -132,6 +135,19 @@ export interface BotInboundEvent {
             mimeType: string;
             width: number;
             height: number;
+            /**
+             * Si es un GIF: `url` es su primer cuadro en JPG (lo abre cualquier bot o modelo) y acá viene
+             * el GIF animado, que se descarga igual. Un GIF viejo o mandado sin cuadro llega como antes,
+             * con `mimeType: "image/gif"` en `url` y sin este campo.
+             */
+            gif?: {
+                url: string;
+                mimeType: string;
+                width: number;
+                height: number;
+            };
+            /** De un GIF del buscador: qué muestra, en pocas palabras (por ejemplo, "perro saludando"). */
+            description?: string;
         };
         /**
          * Si el usuario mandó un mensaje de voz (`text` viene "🎤 Mensaje de voz"). Se descarga igual que las fotos.
@@ -286,6 +302,20 @@ export interface BotStartEvent {
         payload: string;
         /** El usuario no tenía al negocio en sus chats: es la primera vez que le habla. */
         firstTime: boolean;
+        /**
+         * Entró con un pase que firmó tu servidor (`?pase=` en el link o `data-pase` en el widget): el
+         * `ref` que pusiste y hasta cuándo valía. Solo viene si la firma es tuya y no venció: ahí podés
+         * asociar este `user.id` con tu cliente o con su charla de WhatsApp.
+         */
+        signed?: {
+            ref: string;
+            expiresAt: string;
+        };
+        /**
+         * Vino un pase pero no sirvió: `expired` (venció), `invalid` (no es tuyo o está cambiado) o
+         * `used` (ya lo abrió otra persona: cada pase es de quien lo abre primero).
+         */
+        signedError?: "expired" | "invalid" | "used";
     };
 }
 /**

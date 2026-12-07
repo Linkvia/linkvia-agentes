@@ -53,6 +53,16 @@ Si el escenario tarda más de 10 segundos (por ejemplo, porque le pregunta a una
 
 Lo mismo sirve para avisarle a un cliente desde otro escenario (cuando el pedido sale, por ejemplo), con el `conversationId` que guardaste. Si la persona no te escribió en las últimas 24 horas, hay un tope de 5 mensajes por día; uno con un aviso que aceptó no cuenta: sumá `"notice": "pedido-1042"`. Antes de la IA, `POST /bot/v0/typing` con `{"conversationId": "…"}` muestra "escribiendo…", y `GET /bot/v0/conversations/{id}/messages?limit=20` trae la charla para pasársela.
 
+## 4. Mandar una difusión desde tu CRM, tu tienda o una planilla
+
+Una difusión le llega a un grupo de clientes que ya le escribió al negocio, con el grupo pedido en palabras. Antes, el dueño tiene que prender **Mandar difusiones con la clave de API** en el panel (Atención). Para mandarla, dos módulos **HTTP → Make a request** con el encabezado `Authorization: Bearer lv_…tu clave` y cuerpo JSON:
+
+1. `POST https://app.linkvia.com.ar/api/business/broadcast/reach` con `{"audience": "los que compraron el último mes en Carlos Paz"}`. Prendé **Parse response**. Devuelve cómo lo entendió Linkvia (`description`), a cuántos les llega (`active`) y el grupo ya armado (`audience`).
+2. Un **filtro**: `active` es mayor que `0` y menor que el tope que quieras (así un grupo mal entendido no le llega a todos).
+3. `POST https://app.linkvia.com.ar/api/business/broadcast` con `{"audience": {{2.data.audience}}, "text": "Este finde, 2x1 en pizzas grandes"}`. Mandá el `audience` que devolvió el paso 1 (el objeto), no el texto en palabras. Devuelve el `id` de la difusión y a cuántos les llegó.
+
+Tiene los mismos topes que el panel: una difusión por semana a cada persona, 2 por semana por negocio, hasta 1000 caracteres y 20 consultas de alcance por hora. Si te pasás, la respuesta es 429. Para seguir qué pasa con ella (llegó, la leyó, contestó, se dio de baja), prendé **Avisarle qué pasa con tus difusiones** en el panel: llega al webhook como un evento `broadcast` (contestalo con `{"contractVersion":"0","actions":[]}`).
+
 ## Lo que el bot nunca recibe
 
-Ni el teléfono ni el id interno de la persona: `user.id` es un seudónimo. Los datos que la persona eligió compartir llegan con el evento `consent`.
+Nunca el id interno de la persona: `user.id` es un seudónimo. El teléfono con el que entró llega en `user.phone` (como el `wa_id` de WhatsApp), salvo en los invitados sin cuenta. Los demás datos que la persona eligió compartir llegan con el evento `consent`.

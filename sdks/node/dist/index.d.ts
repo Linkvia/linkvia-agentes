@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { type BotAction, type BotEvent, type BotInboundEvent, type BotMessageEdit, type BotUpdates } from "./contract/index.ts";
-import { verifyWebAppToken, type WebAppSession } from "./contract/signature.ts";
+import { signPase, verifyWebAppToken, type WebAppSession } from "./contract/signature.ts";
 export type * from "./contract/index.ts";
-export { verifyWebAppToken, type WebAppSession };
+export { signPase, verifyWebAppToken, type WebAppSession };
 /**
  * SDK para conectar el bot o agente de un negocio a Linkvia. Uso típico:
  *
@@ -98,6 +98,21 @@ export declare class LinkViaBot {
     webAppSession(token: string | undefined, opts?: {
         handle?: string;
     }): WebAppSession | undefined;
+    /**
+     * El link a tu chat en Linkvia con un pase firmado: quien lo abre entra ya reconocido. Por ejemplo,
+     * tu bot de WhatsApp contesta una vez con este link y la charla sigue en Linkvia: tu bot recibe
+     * `start.signed.ref` y sabe de qué charla viene. `ref` es un id tuyo al azar (sin datos personales,
+     * ni el teléfono); dura de 60 segundos a 7 días (por defecto, una hora), y es de la primera persona
+     * que lo abre. Con cuenta de gestor, el agente es el de `forAgent`. `appUrl` es la dirección de la
+     * app (por defecto, la de `apiUrl` sin `/api`).
+     */
+    paseLink(ref: string, opts?: {
+        handle?: string;
+        start?: string;
+        text?: string;
+        expiresInSeconds?: number;
+        appUrl?: string;
+    }): string;
     /** Verifica la firma y devuelve el evento. Tira un error si no viene de Linkvia. */
     parseWebhook(rawBody: string, signature: string | undefined): BotEvent;
     /**

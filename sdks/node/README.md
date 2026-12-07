@@ -63,7 +63,7 @@ await bot.proposeLearning("Los sábados cerramos a las 15"); // el dueño lo apr
 const aprobados = await bot.learnings();
 ```
 
-La guía completa está en [docs/conectar-un-bot.md](../../docs/conectar-un-bot.md). Todavía no está publicado en npm: mientras tanto, copiá esta carpeta (`sdks/node`) a tu proyecto e instalala con `npm install ./sdks/node` (no tiene dependencias).
+La guía completa está en `docs/conectar-un-bot.md`. Todavía no está publicado en npm: mientras tanto, copiá la carpeta `sdks/node` del repositorio público [linkvia/linkvia-agentes](https://github.com/linkvia/linkvia-agentes) a tu proyecto e instalala con `npm install ./sdks/node` (no tiene dependencias).
 
 ## Mini apps
 
@@ -74,3 +74,15 @@ const session = bot.webAppSession(token); // { handle, userId, conversationId, m
 ```
 
 `userId` es el mismo seudónimo de los eventos. El token vence a los 10 minutos.
+
+## Pase firmado: entrar ya reconocido
+
+Un link a tu chat que tu bot reconoce, firmado con tu `webhookSecret` (por ejemplo, para que tu bot de WhatsApp conteste una vez y la charla siga en Linkvia):
+
+```ts
+const link = bot.paseLink(ref, { handle: "@tu_handle", start: "whatsapp" }); // ref: un id al azar que guardás con el wa_id
+// Al abrirlo, tu bot recibe el evento start con start.signed.ref === ref.
+```
+
+Para el widget, `signPase(webhookSecret, { handle, ref, expiresInSeconds })` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhookSecret` aunque tu bot no use webhook; `appUrl` cambia la dirección de la app (por defecto, la de `apiUrl` sin `/api`).
+

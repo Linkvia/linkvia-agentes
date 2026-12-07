@@ -12,6 +12,7 @@ from linkvia import (  # noqa: E402
     LinkviaBot,
     LinkviaError,
     Toast,
+    sign_pase,
     sign_payload,
     to_actions,
     verify_signature,
@@ -363,3 +364,30 @@ class Acciones(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Pase(unittest.TestCase):
+    # El mismo pase que arma signPase de @linkvia/bot-contract/signature con estos datos.
+    ESPERADO = (
+        "lvp1.eyJoYW5kbGUiOiJwaXp6ZXJpYSIsInJlZiI6IndhLTU0OTM1MTEyMzQ1NjciLCJleHAiOjQ2MDB9"
+        ".ea9ozhN8BbCr2R371dbD0pIfcC-0GwxynKIIE3eGRZI"
+    )
+
+    def test_firma_igual_que_node(self):
+        self.assertEqual(sign_pase(SECRET, "@Pizzeria", "wa-5493511234567", 3600, now=1000), self.ESPERADO)
+
+    def test_rechaza_ref_raro_y_duracion_larga(self):
+        with self.assertRaises(ValueError):
+            sign_pase(SECRET, "pizzeria", "con espacio")
+        with self.assertRaises(ValueError):
+            sign_pase(SECRET, "pizzeria", "x", 8 * 86400)
+
+    def test_link_con_pase(self):
+        link = LinkviaBot(webhook_secret=SECRET).pase_link("wa-1", handle="@Pizzeria", start="whatsapp", text="Sigo acá")
+        self.assertTrue(link.startswith("https://app.linkvia.com.ar/@pizzeria?start=whatsapp&pase=lvp1."))
+        self.assertTrue(link.endswith("&text=Sigo%20ac%C3%A1"))
+        with self.assertRaises(LinkviaError):
+            LinkviaBot(webhook_secret=SECRET).pase_link("wa-1")
+        self.assertIn("/@otro?pase=", LinkviaBot(webhook_secret=SECRET, agent="@otro").pase_link("wa-1"))
+        self.assertTrue(LinkviaBot(webhook_secret=SECRET).pase_link("x", handle="a_b", app_url="http://localhost:5173/").startswith("http://localhost:5173/@a_b?pase="))
+

@@ -53,6 +53,7 @@ La guía paso a paso está en **[docs/empezar-en-5-minutos.md](docs/empezar-en-5
 | [sdks/python/](sdks/python/) | SDK para Python: verifica la firma, contesta, escribe después, edita, reacciona, sube archivos y manda respuestas de a partes |
 | [sdks/n8n/](sdks/n8n/) | Nodos para n8n: un trigger con la firma verificada, un nodo para contestar y tres flujos de ejemplo para importar |
 | [sdks/make/](sdks/make/) | Cómo armar el bot en Make con sus módulos de siempre, con la verificación de la firma |
+| [sdks/mcp/](sdks/mcp/) | Linkvia en Claude: un servidor MCP local para que el dueño pida sus números o mande una difusión (la manda solo con su sí) |
 | [plantillas/](plantillas/) | **Agentes listos para vender** a negocios: turnos de belleza, gastronomía con delivery y take away, canchas y clases. Con panel, seña y cobro |
 | [casos/](casos/) | **Ideas de agentes de consumo** con cómo cobrarlos: vencimientos, gastos, inglés, lista de compras y más |
 | [docs/cobrar-con-mercado-pago.md](docs/cobrar-con-mercado-pago.md) | Cómo cobra tu agente con la cuenta de Mercado Pago del negocio |
