@@ -39,6 +39,8 @@ Los frenos son los de Linkvia, igual que en el panel: solo a quien ya le escribi
 
 La clave de API está en el panel, en **Seguridad y claves**. La del bot (`lvb_…`) no sirve: solo manda y recibe mensajes. Ojo: la clave de API abre todo el negocio (también las charlas), y queda en texto plano en el archivo de configuración de Claude. Usala solo en una compu tuya, que no compartas, y si se filtra, cambiala ahí mismo y actualizá la configuración. `LINKVIA_API_URL` cambia la dirección de la API (por defecto `https://app.linkvia.com.ar/api`).
 
-## Lo que todavía no hace
+## Sin instalar nada: el conector de Linkvia
 
-- Un conector para agregar desde claude.ai sin instalar nada, que entre con el mail del dueño en vez de la clave y con permiso solo para números y difusiones. Está en camino.
+Si usás Claude en la web, en el escritorio o en el celular, no hace falta este servidor: en Claude agregá un conector con la dirección `https://app.linkvia.com.ar/api/mcp`. Claude te lleva al panel de Linkvia, entrás con el mail del dueño (sin copiar claves) y elegís si además de ver los números puede mandar difusiones. Lo desconectás cuando quieras en el panel, en **Seguridad y claves → Conectado con Claude**.
+
+Este servidor sigue sirviendo para usarlo con la clave de API (por ejemplo, en una compu sin el panel a mano).
