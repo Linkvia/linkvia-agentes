@@ -146,7 +146,8 @@ export declare class LinkViaBot {
      * Escribe en una conversación cuando quiera (respuesta que tardó, aviso de pedido). Si el usuario
      * no escribió en las últimas 24 horas, hay un tope de mensajes por día en ese chat (error 429).
      * Con `notice` (el id de un aviso que el usuario aceptó) no hay tope: el mensaje sale marcado como
-     * ese aviso. Si el aviso no está vigente, error 400.
+     * ese aviso. Si el aviso no está vigente, error 400. Devuelve un mensaje por acción, salvo un texto
+     * de más de 4.096 caracteres, que Linkvia manda en varias partes y devuelve una por parte.
      */
     send(conversationId: string, reply: Exclude<Reply, void | undefined | ToastReply>, opts?: {
         notice?: string;
