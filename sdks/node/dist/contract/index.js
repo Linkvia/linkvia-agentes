@@ -56,13 +56,81 @@ export function parseBotResponse(value) {
     if (!Array.isArray(v.actions)) {
         throw new BotContractError("Falta el campo actions");
     }
-    const actions = v.actions.map(parseAction);
+    if (v.actions.length > MAX_ACTIONS) {
+        throw new BotContractError(`Hasta ${MAX_ACTIONS} acciones por envío (llegaron ${v.actions.length})`);
+    }
+    const actions = v.actions.map(parseAction).flatMap(splitLongText);
     // live: 0 solo sirve al editar (termina una ubicación en tiempo real); al mandar, es un error.
     if (actions.some((a) => a.type === "location" && a.live === 0)) {
         throw new BotContractError(`live va de 1 a ${MAX_LIVE_MINUTES} minutos al mandar una ubicación; 0 solo sirve al editarla, para terminarla`);
     }
     const toast = typeof v.toast === "string" && v.toast.trim() ? { toast: v.toast.trim().slice(0, 200) } : {};
     return { contractVersion: CONTRACT_VERSION, actions, ...toast };
+}
+/**
+ * Topes por envío (#373). Como en WhatsApp, un mensaje de texto tiene hasta 4.096 caracteres: si el
+ * bot manda uno más largo, no se rechaza, se corta en varios mensajes seguidos (por párrafo, renglón o
+ * palabra). Un texto de más de `MAX_TEXT_PARTS` mensajes sí se rechaza, igual que un envío de más de
+ * `MAX_ACTIONS` acciones. Los botones (3) y las opciones de una lista (10) ya tenían su tope.
+ */
+export const MAX_TEXT_LENGTH = 4096;
+export const MAX_TEXT_PARTS = 10;
+export const MAX_ACTIONS = 50;
+/** Corta un texto largo en partes de hasta `max` caracteres, buscando un corte natural. */
+export function splitText(text, max = MAX_TEXT_LENGTH) {
+    if (!Number.isInteger(max) || max < 16)
+        throw new RangeError("max tiene que ser un entero de 16 o más");
+    // Se deja lugar para cerrar y volver a abrir un bloque ``` que quede cortado.
+    max -= 6;
+    const parts = [];
+    let rest = text;
+    while (rest.length > max) {
+        const window = rest.slice(0, max);
+        let cut = -1;
+        for (const sep of ["\n\n", "\n", ". ", " "]) {
+            const at = window.lastIndexOf(sep);
+            // Un corte demasiado al principio dejaría una parte casi vacía: mejor cortar más adelante.
+            if (at >= max / 2) {
+                cut = at + sep.length;
+                break;
+            }
+        }
+        if (cut === -1) {
+            cut = max;
+            // No partir un emoji ni otro carácter de dos mitades (par sustituto).
+            const code = rest.charCodeAt(cut - 1);
+            if (code >= 0xd800 && code <= 0xdbff)
+                cut -= 1;
+        }
+        const part = rest.slice(0, cut).trimEnd();
+        if (part.trim())
+            parts.push(part);
+        // Solo los saltos de línea del corte: los espacios del principio pueden ser sangría.
+        rest = rest.slice(cut).replace(/^\n+/, "");
+    }
+    if (rest.trim())
+        parts.push(rest);
+    // Un bloque monoespaciado (```) que quedó abierto se cierra en esa parte y se vuelve a abrir en la siguiente.
+    let open = false;
+    return parts.map((part) => {
+        const fixed = open ? "```" + part : part;
+        open = ((fixed.match(/```/g) ?? []).length % 2 === 1);
+        return open ? fixed + "```" : fixed;
+    });
+}
+function splitLongText(action) {
+    if (action.type !== "text" || action.text.length <= MAX_TEXT_LENGTH)
+        return [action];
+    const parts = splitText(action.text);
+    if (parts.length === 0)
+        throw new BotContractError("La acción text necesita un texto");
+    if (parts.length > MAX_TEXT_PARTS) {
+        throw new BotContractError(`El texto es muy largo: hasta ${MAX_TEXT_PARTS * MAX_TEXT_LENGTH} caracteres por acción (se manda en mensajes de ${MAX_TEXT_LENGTH})`);
+    }
+    // Una publicidad es un solo mensaje por envío (#87): no se corta.
+    if (action.sponsored)
+        throw new BotContractError(`Un texto con sponsored tiene hasta ${MAX_TEXT_LENGTH} caracteres (es un solo mensaje)`);
+    return parts.map((text) => ({ type: "text", text }));
 }
 /** Validación de una edición de un mensaje del bot. */
 export function parseBotMessageEdit(value) {
@@ -73,6 +141,10 @@ export function parseBotMessageEdit(value) {
         throw new BotContractError(`Versión de contrato no soportada: ${String(v.contractVersion)}`);
     }
     const action = parseAction(v.action);
+    // Una edición cambia un solo mensaje: no se puede cortar en varios.
+    if (action.type === "text" && action.text.length > MAX_TEXT_LENGTH) {
+        throw new BotContractError(`Al editar, el texto tiene hasta ${MAX_TEXT_LENGTH} caracteres (es un solo mensaje)`);
+    }
     if (!EDITABLE_TYPES.includes(action.type) && action.type !== "location" && action.type !== "order") {
         throw new BotContractError(`Se edita con texto, botones, lista, link o código (o una location, para mover una ubicación en tiempo real, o un order, para actualizar un pedido), no con ${action.type}`);
     }

@@ -77,7 +77,8 @@ export interface BotInboundEvent {
         phone?: string;
         /**
          * Solo incluye los datos que el usuario consintió compartir con este negocio y
-         * que tiene cargados en su perfil. `orderHistory` todavía no se completa.
+         * que tiene cargados en su perfil. `orderHistory` es un JSON (texto) con los últimos 10 pedidos
+         * (acción `order`) que este bot le mandó en los últimos 12 meses, el más nuevo primero; `"[]"` si no hay.
          */
         sharedData: Partial<Record<DataType, string>>;
         /**
@@ -999,6 +1000,17 @@ export interface BotUpdates {
 }
 /** Validación mínima en tiempo de ejecución de una respuesta del bot. */
 export declare function parseBotResponse(value: unknown): BotResponse;
+/**
+ * Topes por envío (#373). Como en WhatsApp, un mensaje de texto tiene hasta 4.096 caracteres: si el
+ * bot manda uno más largo, no se rechaza, se corta en varios mensajes seguidos (por párrafo, renglón o
+ * palabra). Un texto de más de `MAX_TEXT_PARTS` mensajes sí se rechaza, igual que un envío de más de
+ * `MAX_ACTIONS` acciones. Los botones (3) y las opciones de una lista (10) ya tenían su tope.
+ */
+export declare const MAX_TEXT_LENGTH = 4096;
+export declare const MAX_TEXT_PARTS = 10;
+export declare const MAX_ACTIONS = 50;
+/** Corta un texto largo en partes de hasta `max` caracteres, buscando un corte natural. */
+export declare function splitText(text: string, max?: number): string[];
 /** Validación de una edición de un mensaje del bot. */
 export declare function parseBotMessageEdit(value: unknown): BotMessageEdit;
 /** Validación de un mensaje que el bot manda por su cuenta. */

@@ -505,7 +505,8 @@ class LinkviaBot:
 
         Si el usuario no escribió en las últimas 24 horas, hay un tope de mensajes por día (error 429).
         Con ``notice`` (el id de un aviso que el usuario aceptó) no hay tope. Devuelve los mensajes
-        que se mandaron, con su ``id`` (para editarlos o mover una ubicación en tiempo real).
+        que se mandaron, con su ``id`` (para editarlos o mover una ubicación en tiempo real): uno por
+        acción, salvo un texto de más de 4.096 caracteres, que se manda en varias partes (una por parte).
         """
         body: Dict[str, Any] = {"contractVersion": CONTRACT_VERSION, "conversationId": conversation_id, "actions": to_actions(reply)}
         if notice:

@@ -115,7 +115,9 @@ Linkvia puede sumar tipos de evento nuevos (siempre apagados hasta que el negoci
 
 Cualquier acción puede llevar `sponsored: { by: "Anunciante" }` si es publicidad (se ve marcada; tope 1 por persona, agente y semana). Mandar publicidad sin marcar va contra las reglas.
 
-Límites: 24 caracteres en títulos de botones y opciones, 72 en descripciones de opciones, 60 en `header` y `footer`, 1024 en `text`. Los `id` de un mismo mensaje tienen que ser distintos.
+Límites: 24 caracteres en títulos de botones y opciones, 72 en descripciones de opciones, 60 en `header` y `footer`, 1024 en el `text` de las acciones con botones, listas, tarjetas o códigos (las que no son `text`). Los `id` de un mismo mensaje tienen que ser distintos.
+
+Topes por envío (como en WhatsApp): un mensaje de texto tiene hasta 4.096 caracteres; uno más largo no se rechaza, Linkvia lo manda en varios mensajes seguidos (hasta 10 por acción) y `POST /bot/v0/messages` devuelve un mensaje por parte. Hasta 50 acciones por respuesta, 3 botones y 10 opciones de lista. Una edición o un texto con `sponsored` tiene hasta 4.096 caracteres (uno más largo da 400).
 
 ## API (para escribir por iniciativa propia)
 
