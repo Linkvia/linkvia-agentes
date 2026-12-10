@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION, } from "./contract/index.js";
-import { SIGNATURE_HEADER, signPase, verifySignature, verifyWebAppToken } from "./contract/signature.js";
-export { signPase, verifyWebAppToken };
+import { SIGNATURE_HEADER, signPase, standardWebhookSecret, verifySignature, verifyStandardWebhook, verifyWebAppToken } from "./contract/signature.js";
+export { signPase, standardWebhookSecret, verifyStandardWebhook, verifyWebAppToken };
 export class LinkViaError extends Error {
     status;
     code;

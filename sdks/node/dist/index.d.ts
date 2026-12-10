@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { type BotAction, type BotEvent, type BotInboundEvent, type BotMessageEdit, type BotUpdates } from "./contract/index.ts";
-import { signPase, verifyWebAppToken, type WebAppSession } from "./contract/signature.ts";
+import { signPase, standardWebhookSecret, verifyStandardWebhook, verifyWebAppToken, type WebAppSession } from "./contract/signature.ts";
 export type * from "./contract/index.ts";
-export { signPase, verifyWebAppToken, type WebAppSession };
+export { signPase, standardWebhookSecret, verifyStandardWebhook, verifyWebAppToken, type WebAppSession };
 /**
  * SDK para conectar el bot o agente de un negocio a Linkvia. Uso típico:
  *

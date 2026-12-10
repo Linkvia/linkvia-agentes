@@ -103,7 +103,7 @@ En todos los eventos que traen `user.sharedData`, `user.adsOptOut: true` dice qu
 
 **El usuario borró sus datos** (`type: "dataDeletion"`): tocó **Borrar mis datos con este agente** en la info del contacto. Linkvia borró la charla entera (mensajes, archivos, avisos con permiso) y dejó de compartirte los datos de su perfil; si tu agente pide datos sensibles, tiene que volver a aceptar para escribirte. Trae `user: { id }` (el seudónimo) y `conversations` (las charlas borradas, la de la app y la del widget si la hubo: esos ids no vuelven a usarse). **Borrá lo que guardaste de ese `user.id`**: es su derecho de supresión (Ley 25.326). No te llega un `consent` con `revoked` por cada dato: este evento lo reemplaza. Llega siempre, sin activarlo, de mejor esfuerzo y una sola vez por borrado: lo que respondas no se muestra, si tu bot falla no cuenta como caída, y queda anotado en `GET /business/deliveries` (si tu bot estaba caído, revisá ahí qué te perdiste). El chat sigue en su lista, vacío.
 
-**Prueba de conexión** (`type: "ping"`): llega cuando el negocio toca "Probar conexión" y, además, cada 5 minutos desde el monitoreo de Linkvia. Respondé `{"contractVersion":"0","actions":[]}`. Si el bot falla dos veces seguidas (en pings o mensajes), Linkvia lo marca como caído y le avisa al negocio.
+**Prueba de conexión** (`type: "ping"`): llega cuando el negocio toca "Probar conexión", cuando guarda una dirección nueva del bot en el panel y, además, cada 5 minutos desde el monitoreo de Linkvia. Respondé `{"contractVersion":"0","actions":[]}`. Si el bot falla dos veces seguidas (en pings o mensajes), Linkvia lo marca como caído y le avisa al negocio por mail, con el error y qué revisar. Si la prueba falla, el panel también dice qué revisar (la firma, el tiempo, la dirección, el JSON).
 
 ### Verificar la firma
 
@@ -118,6 +118,8 @@ if (!verifySignature(process.env.LINKVIA_WEBHOOK_SECRET!, rawBody, req.headers[S
 ```
 
 En otro lenguaje alcanza con calcular el mismo HMAC sobre el cuerpo **tal como llegó**, antes de parsearlo.
+
+**Con una librería de Standard Webhooks.** Desde diciembre de 2026 cada evento trae además los encabezados de [Standard Webhooks](https://www.standardwebhooks.com/): `webhook-id` (el `eventId`, el mismo en el reintento), `webhook-timestamp` y `webhook-signature` (`v1,<base64>`). Así podés verificar con las librerías que ya existen (`standardwebhooks` en npm y PyPI, entre otras) en vez de escribir el HMAC. Esas librerías leen el secreto en base64 común y el de Linkvia está en base64url: pasá `standardWebhookSecret(secreto)` del [SDK de Node](../sdks/node), o cambiá `-` por `+` y `_` por `/` en lo que sigue a `whsec_`. `linkvia-signature` sigue igual. Los bots con formato de WhatsApp reciben solo `x-hub-signature-256`, como con Meta.
 
 ### Bot sin servidor (pedir los eventos)
 
