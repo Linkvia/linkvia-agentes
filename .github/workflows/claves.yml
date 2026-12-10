@@ -1,0 +1,21 @@
+# Frena claves subidas por error (este repo es público: una clave que se sube ya está filtrada).
+# Copia de scripts/buscar-claves.mjs del repo de la app. Sin dependencias, tarda segundos.
+name: Claves
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/buscar-claves.mjs --historia
