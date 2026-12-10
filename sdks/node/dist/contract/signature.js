@@ -34,6 +34,53 @@ export function verifySignature(secret, body, header, opts = {}) {
 function hmac(secret, timestamp, body) {
     return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
+/**
+ * La misma firma, además, con la especificación Standard Webhooks (https://www.standardwebhooks.com/),
+ * para verificar con las librerías que ya existen (`standardwebhooks` en npm y PyPI, Svix y otras).
+ * Va en tres encabezados más, al lado de `linkvia-signature`, que sigue igual:
+ *
+ * - `webhook-id`: el `eventId` del evento (el mismo en el reintento).
+ * - `webhook-timestamp`: segundos unix.
+ * - `webhook-signature`: `v1,<base64 de HMAC-SHA256(clave, "<id>.<timestamp>.<cuerpo crudo>")>`.
+ *
+ * La clave son los bytes del secreto después de `whsec_`, leídos como base64url (así lo arma
+ * Linkvia). Las librerías esperan base64 común: pasales `standardWebhookSecret(secreto)`.
+ */
+export const STANDARD_WEBHOOK_HEADERS = { id: "webhook-id", timestamp: "webhook-timestamp", signature: "webhook-signature" };
+export function signStandardWebhook(secret, id, body, timestamp = Math.floor(Date.now() / 1000)) {
+    return `v1,${standardHmac(secret, id, timestamp, body).toString("base64")}`;
+}
+/**
+ * El secreto del webhook escrito como lo piden las librerías de Standard Webhooks (`whsec_` + base64
+ * común): `new Webhook(standardWebhookSecret(process.env.LINKVIA_WEBHOOK_SECRET))`.
+ */
+export function standardWebhookSecret(secret) {
+    return `whsec_${standardKey(secret).toString("base64")}`;
+}
+/** Verifica los encabezados de Standard Webhooks (lo mismo que hacen las librerías). */
+export function verifyStandardWebhook(secret, body, headers, opts = {}) {
+    const timestamp = Number(headers.timestamp);
+    if (!headers.id || !headers.signature || !Number.isInteger(timestamp))
+        return false;
+    const now = opts.now ?? Math.floor(Date.now() / 1000);
+    if (Math.abs(now - timestamp) > (opts.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS))
+        return false;
+    const expected = standardHmac(secret, headers.id, timestamp, body);
+    // Puede venir más de una firma separada por espacios (cuando se rota la clave): alcanza con una.
+    return headers.signature.split(" ").some((part) => {
+        const [version, given] = part.split(",", 2);
+        if (version !== "v1" || !given)
+            return false;
+        const received = Buffer.from(given, "base64");
+        return received.length === expected.length && timingSafeEqual(received, expected);
+    });
+}
+function standardKey(secret) {
+    return Buffer.from(secret.replace(/^whsec_/, ""), "base64url");
+}
+function standardHmac(secret, id, timestamp, body) {
+    return createHmac("sha256", standardKey(secret)).update(`${id}.${timestamp}.${body}`).digest();
+}
 /** Cuánto vale el token de una mini app (acción `webApp`). */
 export const WEB_APP_TOKEN_SECONDS = 600;
 const WEB_APP_PREFIX = "lvwa1";

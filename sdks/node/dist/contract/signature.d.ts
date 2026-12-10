@@ -6,6 +6,38 @@ export declare function verifySignature(secret: string, body: string, header: st
     toleranceSeconds?: number;
     now?: number;
 }): boolean;
+/**
+ * La misma firma, además, con la especificación Standard Webhooks (https://www.standardwebhooks.com/),
+ * para verificar con las librerías que ya existen (`standardwebhooks` en npm y PyPI, Svix y otras).
+ * Va en tres encabezados más, al lado de `linkvia-signature`, que sigue igual:
+ *
+ * - `webhook-id`: el `eventId` del evento (el mismo en el reintento).
+ * - `webhook-timestamp`: segundos unix.
+ * - `webhook-signature`: `v1,<base64 de HMAC-SHA256(clave, "<id>.<timestamp>.<cuerpo crudo>")>`.
+ *
+ * La clave son los bytes del secreto después de `whsec_`, leídos como base64url (así lo arma
+ * Linkvia). Las librerías esperan base64 común: pasales `standardWebhookSecret(secreto)`.
+ */
+export declare const STANDARD_WEBHOOK_HEADERS: {
+    readonly id: "webhook-id";
+    readonly timestamp: "webhook-timestamp";
+    readonly signature: "webhook-signature";
+};
+export declare function signStandardWebhook(secret: string, id: string, body: string, timestamp?: number): string;
+/**
+ * El secreto del webhook escrito como lo piden las librerías de Standard Webhooks (`whsec_` + base64
+ * común): `new Webhook(standardWebhookSecret(process.env.LINKVIA_WEBHOOK_SECRET))`.
+ */
+export declare function standardWebhookSecret(secret: string): string;
+/** Verifica los encabezados de Standard Webhooks (lo mismo que hacen las librerías). */
+export declare function verifyStandardWebhook(secret: string, body: string, headers: {
+    id?: string;
+    timestamp?: string;
+    signature?: string;
+}, opts?: {
+    toleranceSeconds?: number;
+    now?: number;
+}): boolean;
 /** Cuánto vale el token de una mini app (acción `webApp`). */
 export declare const WEB_APP_TOKEN_SECONDS = 600;
 /** Lo que dice el token de una mini app: quién la abrió y desde qué charla. Nunca el teléfono. */
