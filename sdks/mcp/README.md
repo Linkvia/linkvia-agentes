@@ -41,6 +41,15 @@ La clave de API está en el panel, en **Seguridad y claves**. La del bot (`lvb_�
 
 ## Sin instalar nada: el conector de Linkvia
 
-Si usás Claude en la web, en el escritorio o en el celular, no hace falta este servidor: en Claude agregá un conector con la dirección `https://app.linkvia.com.ar/api/mcp`. Claude te lleva al panel de Linkvia, entrás con el mail del dueño (sin copiar claves) y elegís si además de ver los números puede mandar difusiones. Lo desconectás cuando quieras en el panel, en **Seguridad y claves → Conectado con Claude**.
+Si usás Claude, ChatGPT, Codex o Cursor, no hace falta este servidor: agregá en tu IA un conector con la dirección `https://app.linkvia.com.ar/api/mcp`. Tu IA te lleva al panel de Linkvia, entrás con el mail del dueño (sin copiar claves), ves qué IA lo pide y elegís si además de ver los números puede mandar difusiones. Lo desconectás cuando quieras en el panel, en **Seguridad y claves → Conectado con tu IA**.
+
+Cómo agregarlo en cada una:
+
+  - **Claude**: Configuración → Conectores → conector personalizado. En Claude Code: `claude mcp add --transport http linkvia https://app.linkvia.com.ar/api/mcp`.
+  - **ChatGPT**: Configuración → Apps, con el modo desarrollador prendido (Configuración avanzada); creá una app con la dirección y OAuth.
+  - **Codex**: `codex mcp add linkvia --url https://app.linkvia.com.ar/api/mcp` y `codex mcp login linkvia`.
+  - **Cursor**: en `~/.cursor/mcp.json`, `{"mcpServers": {"linkvia": {"url": "https://app.linkvia.com.ar/api/mcp"}}}`.
+
+Grok todavía no. ChatGPT, Codex y Cursor son nuevos: Si en alguna no anda, escribinos a hola@linkvia.com.ar con qué IA usaste y qué error viste.
 
 Este servidor sigue sirviendo para usarlo con la clave de API (por ejemplo, en una compu sin el panel a mano).
