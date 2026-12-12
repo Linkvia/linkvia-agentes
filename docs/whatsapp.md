@@ -89,5 +89,7 @@ Si el negocio armó áreas en **Equipo**, sumá `"team":"ventas"` (el id del ár
 
 **Claves de otras cuentas:** un mensaje que pide la clave o el código de otra cuenta del usuario (home banking, WhatsApp, mail, billetera, tarjeta) responde 400 con `code: 100` y no le llega al usuario (no se le muestra nada en su lugar). Si se repite en 3 charlas distintas en 30 días, el agente queda suspendido hasta que Linkvia lo revise y `POST /messages` responde 403 con `code: 10`. Detalle en "Claves de otras cuentas, nunca", en [Conectar el bot de un negocio](conectar-un-bot.md).
 
+**Agente en pausa:** si el dueño pausó el agente desde el panel (**Tu bot** → **Pausar agente**), tu bot no recibe los mensajes y `POST /messages` responde 403 con `code: 10` hasta que lo activa. No es un problema de la clave: no reintentes. Detalle en "Agente en pausa", en [Conectar el bot de un negocio](conectar-un-bot.md).
+
 **Todavía no:** el estado `sent` y contactos. Los avisos con permiso (`notice`, en [Conectar el bot de un negocio](conectar-un-bot.md)) no tienen equivalente en WhatsApp: con este formato no se ofrecen ni se mandan.
 
