@@ -177,7 +177,14 @@ def verify_web_app_token(
 PASE_MAX_SECONDS = 7 * 86400
 
 
-def sign_pase(secret: str, handle: str, ref: str, expires_in_seconds: int = 3600, now: Optional[int] = None) -> str:
+def sign_pase(
+    secret: str,
+    handle: str,
+    ref: str,
+    expires_in_seconds: int = 3600,
+    now: Optional[int] = None,
+    ctwa_clid: Optional[str] = None,
+) -> str:
     """Pase firmado: para que alguien entre a Linkvia ya reconocido.
 
     Lo arma tu servidor (nunca el navegador) con tu ``webhook_secret`` y va en el link
@@ -185,14 +192,21 @@ def sign_pase(secret: str, handle: str, ref: str, expires_in_seconds: int = 3600
     y no venció, tu bot recibe ``ref`` en el evento ``start`` (``start.signed.ref``). ``ref`` es tu id
     al azar que tu sistema asocia con el cliente o la charla de WhatsApp: letras, números y
     ``- _ . : /``, hasta 100, sin datos personales (ni el teléfono). Dura de 60 segundos a 7 días (por
-    defecto, una hora) y es de la primera persona que lo abre.
+    defecto, una hora) y es de la primera persona que lo abre. Si la persona llegó a tu WhatsApp por un
+    anuncio de Meta, pasá el ``ctwa_clid`` de ese ``referral``: vuelve en ``start.signed.ctwaClid``
+    (o en ``referral.ctwa_clid`` con el formato de WhatsApp) para que sigas midiendo el anuncio.
     """
     if not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,100}", ref or ""):
         raise ValueError("ref lleva letras, números y - _ . : /, hasta 100")
+    if ctwa_clid is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,300}", ctwa_clid):
+        raise ValueError("ctwa_clid lleva letras, números, - y _, hasta 300")
     if not isinstance(expires_in_seconds, int) or not 60 <= expires_in_seconds <= PASE_MAX_SECONDS:
         raise ValueError("expires_in_seconds va de 60 segundos a 7 días")
     exp = (int(time.time()) if now is None else now) + expires_in_seconds
-    payload = json.dumps({"handle": handle.lstrip("@").lower(), "ref": ref, "exp": exp}, separators=(",", ":"))
+    body: Dict[str, Any] = {"handle": handle.lstrip("@").lower(), "ref": ref, "exp": exp}
+    if ctwa_clid is not None:
+        body["ctwaClid"] = ctwa_clid
+    payload = json.dumps(body, separators=(",", ":"))
     data = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
     sig = hmac.new(secret.encode("utf-8"), f"linkvia/pase/v1.{data}".encode("utf-8"), hashlib.sha256).digest()
     return f"lvp1.{data}.{base64.urlsafe_b64encode(sig).decode('ascii').rstrip('=')}"
@@ -347,20 +361,22 @@ class LinkviaBot:
         text: Optional[str] = None,
         expires_in_seconds: int = 3600,
         app_url: Optional[str] = None,
+        ctwa_clid: Optional[str] = None,
     ) -> str:
         """El link a tu chat en Linkvia con un pase firmado: quien lo abre entra ya reconocido.
 
         Sirve, por ejemplo, para que tu bot de WhatsApp conteste una vez con este link y la charla siga
         en Linkvia: tu bot recibe ``start.signed.ref`` y sabe de qué charla viene. ``handle`` es tu
         agente (con cuenta de gestor, por defecto el de ``for_agent``). ``app_url`` es la dirección de
-        la app (por defecto, la de ``api_url`` sin ``/api``). Necesita ``webhook_secret``.
+        la app (por defecto, la de ``api_url`` sin ``/api``). ``ctwa_clid``: el del anuncio de Meta por
+        el que llegó a tu WhatsApp, si vino de uno. Necesita ``webhook_secret``.
         """
         if not self._webhook_secret:
             raise LinkviaError("Falta webhook_secret para firmar un pase", 401)
         agent = (handle if handle is not None else self._agent or "").lstrip("@").lower()
         if not agent:
             raise LinkviaError("Decí de qué agente es el link: bot.pase_link(ref, handle=\"@tu_agente\")", 400)
-        params = {k: v for k, v in (("start", start), ("pase", sign_pase(self._webhook_secret, agent, ref, expires_in_seconds)), ("text", text)) if v}
+        params = {k: v for k, v in (("start", start), ("pase", sign_pase(self._webhook_secret, agent, ref, expires_in_seconds, ctwa_clid=ctwa_clid)), ("text", text)) if v}
         app = (app_url or (self.api_url[: -len("/api")] if self.api_url.endswith("/api") else self.api_url)).rstrip("/")
         return f"{app}/@{agent}?{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
 

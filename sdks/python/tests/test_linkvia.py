@@ -376,6 +376,18 @@ class Pase(unittest.TestCase):
     def test_firma_igual_que_node(self):
         self.assertEqual(sign_pase(SECRET, "@Pizzeria", "wa-5493511234567", 3600, now=1000), self.ESPERADO)
 
+    def test_ctwa_clid_firma_igual_que_node(self):
+        # signPase(SECRET, { handle: "@Pizzeria", ref: "wa-1", ctwaClid: "ARAkLk-clid_1" }, 1000) en Node.
+        esperado = (
+            "lvp1.eyJoYW5kbGUiOiJwaXp6ZXJpYSIsInJlZiI6IndhLTEiLCJleHAiOjQ2MDAsImN0d2FDbGlkIjoiQVJBa0xrLWNsaWRfMSJ9"
+            ".HdfIYRi8p6oCh49HgnMr90B9hCoO7gsaaaU_-qbXG6s"
+        )
+        self.assertEqual(sign_pase(SECRET, "@Pizzeria", "wa-1", 3600, now=1000, ctwa_clid="ARAkLk-clid_1"), esperado)
+        with self.assertRaises(ValueError):
+            sign_pase(SECRET, "pizzeria", "x", ctwa_clid="con espacio")
+        link = LinkviaBot(webhook_secret=SECRET).pase_link("wa-1", handle="pizzeria", ctwa_clid="ARAkLk-clid_1")
+        self.assertIn("pase=lvp1.", link)
+
     def test_rechaza_ref_raro_y_duracion_larga(self):
         with self.assertRaises(ValueError):
             sign_pase(SECRET, "pizzeria", "con espacio")

@@ -306,11 +306,13 @@ export interface BotStartEvent {
         /**
          * Entró con un pase que firmó tu servidor (`?pase=` en el link o `data-pase` en el widget): el
          * `ref` que pusiste y hasta cuándo valía. Solo viene si la firma es tuya y no venció: ahí podés
-         * asociar este `user.id` con tu cliente o con su charla de WhatsApp.
+         * asociar este `user.id` con tu cliente o con su charla de WhatsApp. `ctwaClid` viene si lo
+         * pusiste en el pase: el id del clic en el anuncio de Meta, para seguir midiendo ese anuncio.
          */
         signed?: {
             ref: string;
             expiresAt: string;
+            ctwaClid?: string;
         };
         /**
          * Vino un pase pero no sirvió: `expired` (venció), `invalid` (no es tuyo o está cambiado) o
