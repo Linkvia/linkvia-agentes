@@ -84,5 +84,5 @@ const link = bot.paseLink(ref, { handle: "@tu_handle", start: "whatsapp" }); // 
 // Al abrirlo, tu bot recibe el evento start con start.signed.ref === ref.
 ```
 
-Para el widget, `signPase(webhookSecret, { handle, ref, expiresInSeconds })` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhookSecret` aunque tu bot no use webhook; `appUrl` cambia la dirección de la app (por defecto, la de `apiUrl` sin `/api`).
+Para el widget, `signPase(webhookSecret, { handle, ref, expiresInSeconds })` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhookSecret` aunque tu bot no use webhook; `appUrl` cambia la dirección de la app (por defecto, la de `apiUrl` sin `/api`). Si la persona llegó a tu WhatsApp por un anuncio de Meta, pasá el `ctwa_clid` de ese `referral` en `ctwaClid`: vuelve en `start.signed.ctwaClid` para que sigas midiendo el anuncio.
 

@@ -104,7 +104,9 @@ export declare class LinkViaBot {
      * `start.signed.ref` y sabe de qué charla viene. `ref` es un id tuyo al azar (sin datos personales,
      * ni el teléfono); dura de 60 segundos a 7 días (por defecto, una hora), y es de la primera persona
      * que lo abre. Con cuenta de gestor, el agente es el de `forAgent`. `appUrl` es la dirección de la
-     * app (por defecto, la de `apiUrl` sin `/api`).
+     * app (por defecto, la de `apiUrl` sin `/api`). Si la persona llegó a tu WhatsApp por un anuncio
+     * de Meta, pasá el `ctwa_clid` de ese `referral` en `ctwaClid`: vuelve en `start.signed.ctwaClid`
+     * para que sigas midiendo el anuncio.
      */
     paseLink(ref: string, opts?: {
         handle?: string;
@@ -112,6 +114,7 @@ export declare class LinkViaBot {
         text?: string;
         expiresInSeconds?: number;
         appUrl?: string;
+        ctwaClid?: string;
     }): string;
     /** Verifica la firma y devuelve el evento. Tira un error si no viene de Linkvia. */
     parseWebhook(rawBody: string, signature: string | undefined): BotEvent;

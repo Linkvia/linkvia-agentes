@@ -158,5 +158,5 @@ link = bot.pase_link(ref, handle="@tu_handle", start="whatsapp")  # ref: un id a
 # Al abrirlo, tu bot recibe el evento start con event["start"]["signed"]["ref"] == ref.
 ```
 
-Para el widget, `sign_pase(webhook_secret, "@tu_handle", ref, expires_in_seconds)` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhook_secret` aunque tu bot no use webhook; `app_url` cambia la dirección de la app.
+Para el widget, `sign_pase(webhook_secret, "@tu_handle", ref, expires_in_seconds)` arma el pase para `data-pase`. Dura de 60 segundos a 7 días (por defecto, una hora) y es de la primera persona que lo abre. `ref` es un id al azar tuyo, nunca el teléfono. Hace falta el `webhook_secret` aunque tu bot no use webhook; `app_url` cambia la dirección de la app. Si la persona llegó a tu WhatsApp por un anuncio de Meta, pasá el `ctwa_clid` de ese `referral` (`pase_link(ref, handle=..., ctwa_clid=...)`): vuelve en `start.signed.ctwaClid` para que sigas midiendo el anuncio.
 

@@ -136,6 +136,11 @@ export const PASE_DEFAULT_SECONDS = 3_600;
 const PASE_CLOCK_SKEW_SECONDS = 300;
 /** Lo que acepta `ref` en un pase: un id tuyo sin espacios, como `data-ref`. */
 export const PASE_REF_RE = /^[A-Za-z0-9_.:/-]{1,100}$/;
+/**
+ * Lo que acepta `ctwaClid` en un pase: el id del clic en un anuncio de Meta que lleva a WhatsApp
+ * (`referral.ctwa_clid`), tal como te llegó.
+ */
+export const PASE_CTWA_CLID_RE = /^[A-Za-z0-9_-]{1,300}$/;
 const PASE_PREFIX = "lvp1";
 /**
  * Pase firmado: lo arma TU servidor para que alguien entre a Linkvia ya reconocido (un link, un QR,
@@ -149,14 +154,20 @@ export function signPase(secret, pase, now = Math.floor(Date.now() / 1000)) {
     const handle = pase.handle.replace(/^@/, "").toLowerCase();
     if (!PASE_REF_RE.test(pase.ref))
         throw new Error("ref lleva letras, números y - _ . : /, hasta 100");
+    if (pase.ctwaClid !== undefined && !PASE_CTWA_CLID_RE.test(pase.ctwaClid))
+        throw new Error("ctwaClid lleva letras, números, - y _, hasta 300");
     const seconds = pase.expiresInSeconds ?? PASE_DEFAULT_SECONDS;
     if (!Number.isInteger(seconds) || seconds < 60 || seconds > PASE_MAX_SECONDS)
         throw new Error("expiresInSeconds va de 60 segundos a 7 días");
-    const data = Buffer.from(JSON.stringify({ handle, ref: pase.ref, exp: now + seconds })).toString("base64url");
+    const body = { handle, ref: pase.ref, exp: now + seconds, ...(pase.ctwaClid !== undefined && { ctwaClid: pase.ctwaClid }) };
+    const data = Buffer.from(JSON.stringify(body)).toString("base64url");
     return `${PASE_PREFIX}.${data}.${paseHmac(secret, data).toString("base64url")}`;
 }
-/** Lo que acepta Linkvia como pase en un link (sin verificar la firma): para filtrar antes. */
-export const PASE_RE = /^lvp1\.[A-Za-z0-9_-]{10,400}\.[A-Za-z0-9_-]{43}$/;
+/**
+ * Lo que acepta Linkvia como pase en un link (sin verificar la firma): para filtrar antes. Hasta 800
+ * en los datos, para que entre un `ctwaClid` largo.
+ */
+export const PASE_RE = /^lvp1\.[A-Za-z0-9_-]{10,800}\.[A-Za-z0-9_-]{43}$/;
 /**
  * Verifica un pase con el secreto del negocio. `expired` si la firma es buena pero venció (o dice
  * durar más de 7 días); `invalid` si no es de este agente o está cambiado.
@@ -179,12 +190,14 @@ export function readPase(secret, token, opts) {
     }
     if (typeof p !== "object" || p === null || typeof p.handle !== "string" || typeof p.ref !== "string" || !PASE_REF_RE.test(p.ref) || !Number.isSafeInteger(p.exp))
         return invalid;
+    if (p.ctwaClid !== undefined && (typeof p.ctwaClid !== "string" || !PASE_CTWA_CLID_RE.test(p.ctwaClid)))
+        return invalid;
     if (p.handle.toLowerCase() !== opts.handle.replace(/^@/, "").toLowerCase())
         return invalid;
     const now = opts.now ?? Math.floor(Date.now() / 1000);
     if (now > p.exp || p.exp - now > PASE_MAX_SECONDS + PASE_CLOCK_SKEW_SECONDS)
         return { error: "expired" };
-    return { pase: { handle: p.handle.toLowerCase(), ref: p.ref, exp: p.exp } };
+    return { pase: { handle: p.handle.toLowerCase(), ref: p.ref, exp: p.exp, ...(p.ctwaClid !== undefined && { ctwaClid: p.ctwaClid }) } };
 }
 function paseHmac(secret, data) {
     return createHmac("sha256", secret).update(`linkvia/pase/v1.${data}`).digest();

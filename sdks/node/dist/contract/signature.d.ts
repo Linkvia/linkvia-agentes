@@ -76,6 +76,11 @@ export declare const PASE_MAX_SECONDS: number;
 export declare const PASE_DEFAULT_SECONDS = 3600;
 /** Lo que acepta `ref` en un pase: un id tuyo sin espacios, como `data-ref`. */
 export declare const PASE_REF_RE: RegExp;
+/**
+ * Lo que acepta `ctwaClid` en un pase: el id del clic en un anuncio de Meta que lleva a WhatsApp
+ * (`referral.ctwa_clid`), tal como te llegó.
+ */
+export declare const PASE_CTWA_CLID_RE: RegExp;
 /** Lo que dice un pase: de qué agente es, quién es la persona para tu sistema y hasta cuándo vale. */
 export interface Pase {
     /** El @ del negocio, sin @. */
@@ -84,6 +89,11 @@ export interface Pase {
     ref: string;
     /** Hasta cuándo vale, en segundos unix. */
     exp: number;
+    /**
+     * El `ctwa_clid` del anuncio de Meta por el que la persona llegó a tu WhatsApp, si lo pusiste:
+     * vuelve a tu bot con el pase para que sigas midiendo las ventas de ese anuncio.
+     */
+    ctwaClid?: string;
 }
 /**
  * Pase firmado: lo arma TU servidor para que alguien entre a Linkvia ya reconocido (un link, un QR,
@@ -97,8 +107,12 @@ export declare function signPase(secret: string, pase: {
     handle: string;
     ref: string;
     expiresInSeconds?: number;
+    ctwaClid?: string;
 }, now?: number): string;
-/** Lo que acepta Linkvia como pase en un link (sin verificar la firma): para filtrar antes. */
+/**
+ * Lo que acepta Linkvia como pase en un link (sin verificar la firma): para filtrar antes. Hasta 800
+ * en los datos, para que entre un `ctwaClid` largo.
+ */
 export declare const PASE_RE: RegExp;
 /**
  * Verifica un pase con el secreto del negocio. `expired` si la firma es buena pero venció (o dice

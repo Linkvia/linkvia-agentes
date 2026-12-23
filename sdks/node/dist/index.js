@@ -58,7 +58,9 @@ export class LinkViaBot {
      * `start.signed.ref` y sabe de qué charla viene. `ref` es un id tuyo al azar (sin datos personales,
      * ni el teléfono); dura de 60 segundos a 7 días (por defecto, una hora), y es de la primera persona
      * que lo abre. Con cuenta de gestor, el agente es el de `forAgent`. `appUrl` es la dirección de la
-     * app (por defecto, la de `apiUrl` sin `/api`).
+     * app (por defecto, la de `apiUrl` sin `/api`). Si la persona llegó a tu WhatsApp por un anuncio
+     * de Meta, pasá el `ctwa_clid` de ese `referral` en `ctwaClid`: vuelve en `start.signed.ctwaClid`
+     * para que sigas midiendo el anuncio.
      */
     paseLink(ref, opts = {}) {
         if (!this.webhookSecret)
@@ -69,7 +71,12 @@ export class LinkViaBot {
         const params = new URLSearchParams();
         if (opts.start)
             params.set("start", opts.start);
-        params.set("pase", signPase(this.webhookSecret, { handle, ref, ...(opts.expiresInSeconds !== undefined && { expiresInSeconds: opts.expiresInSeconds }) }));
+        params.set("pase", signPase(this.webhookSecret, {
+            handle,
+            ref,
+            ...(opts.expiresInSeconds !== undefined && { expiresInSeconds: opts.expiresInSeconds }),
+            ...(opts.ctwaClid !== undefined && { ctwaClid: opts.ctwaClid }),
+        }));
         if (opts.text)
             params.set("text", opts.text);
         const app = (opts.appUrl ?? this.apiUrl.replace(/\/api$/, "")).replace(/\/+$/, "");
